@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>모차르트의 음악의 주사위 놀이</title>
+<style>
+:root{--bg:#faf6ee;--fg:#2b2418;--card:#fff;--line:#d9ccb0;--acc:#8a5a1f;--mut:#7a6d57;--hl:#ffe9b0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1913;--fg:#f1e8d6;--card:#2a241b;--line:#4a3f2d;--acc:#e0b062;--mut:#a99a80;--hl:#5a4620}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Serif KR",Georgia,serif;padding:16px;max-width:980px;margin:0 auto}
+h1{font-size:1.5rem;margin:.2em 0}
+p.sub{color:var(--mut);margin:0 0 14px;font-size:.92rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.dice{display:flex;gap:10px;align-items:center;justify-content:center;font-size:4.2rem;line-height:1}
+.dice span{display:inline-block}
+.dice.roll span{animation:sh .15s infinite}
+@keyframes sh{50%{transform:rotate(14deg) scale(1.08)}}
+#info{text-align:center;margin:6px 0 10px;min-height:1.4em;color:var(--mut)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+label{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{border:1px dashed var(--line);border-radius:8px;padding:4px;min-height:92px;text-align:center;font-size:.72rem;color:var(--mut)}
+.slot.fill{border-style:solid;background:var(--bg)}
+.slot.play{background:var(--hl);border-color:var(--acc)}
+.slot b{display:block;font-size:1rem;color:var(--fg)}
+.slot canvas{width:100%;height:44px;display:block}
+.part{font-size:.85rem;color:var(--mut);margin:0 0 6px}
+@media (max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+#tbl table{border-collapse:collapse;margin:0 auto;font-size:.85rem}
+#tbl td,#tbl th{border:1px solid var(--line);padding:3px 8px;text-align:center}
+#tbl .c,#tbl .r{background:var(--hl)}
+#tbl .x{background:var(--acc);color:#fff;font-weight:700}
+#pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:460px;overflow-y:auto}
+.card{border:1px solid var(--line);border-radius:6px;padding:2px 4px;cursor:pointer;background:var(--bg);color:var(--fg)}
+.card:hover{border-color:var(--acc)}
+.card.used{opacity:.3}
+.card.bad{animation:sh .15s 3;border-color:#c0392b}
+.card i{font-style:normal;font-size:.72rem;color:var(--mut)}
+.slot svg,.card svg{width:100%;height:auto;display:block;color:var(--fg)}
+.slot.next{border:2px solid var(--acc)}
+
+
+:root{--bg:#faf6ee;--fg:#2b2418;--card:#fff;--line:#d9ccb0;--acc:#8a5a1f;--mut:#7a6d57;--hl:#ffe9b0;--ok:#2e7d32;--bad:#c0392b;--okbg:#d6f0d6;--okfg:#fff;--rhy:#2b6cb0;--rhybg:#eaf3fc;--rhyfg:#fff;--shc:#c2410c;--chc:#7c3aed;--edc:#0f766e;--togfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1913;--fg:#f1e8d6;--card:#2a241b;--line:#4a3f2d;--acc:#e0b062;--mut:#a99a80;--hl:#5a4620;--ok:#6fcf74;--bad:#ff8a7a;--okbg:#24432a;--okfg:#0f2a14;--rhy:#8ec5ff;--rhybg:#1b2a3a;--rhyfg:#0b1d30;--shc:#fb923c;--chc:#c4b5fd;--edc:#5eead4;--togfg:#1d1913}}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font-family:"Noto Serif KR",Georgia,serif;padding:16px;max-width:980px}
+h1{font-size:1.5rem;margin:.2em 0}
+.sub{color:var(--mut);margin:0 0 14px;font-size:.92rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.part{font-size:.9rem;color:var(--mut);margin:0 0 8px}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button.sel{background:var(--acc);color:#fff}
+button.ghost.sel{background:var(--acc);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+:is(#tabs,#a_tabs){display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+:is(#tabs,#a_tabs) button{padding:6px 2px;font-size:.85rem;position:relative}
+:is(#tabs,#a_tabs) button.done{background:var(--okbg);border-color:var(--ok);color:var(--fg)}:is(#tabs,#a_tabs) button.sel{background:var(--acc);border-color:var(--acc);color:#fff}:is(#tabs,#a_tabs) button.sel.done{box-shadow:inset 0 0 0 3px var(--okbg)}
+:is(#tabs,#a_tabs) button b{display:block;font-size:.95rem;font-weight:700;margin-top:2px;letter-spacing:.02em}:is(#tabs,#a_tabs) button b.zero{font-weight:400;opacity:.55}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--hl);border:1px solid var(--acc);margin:0 2px;font-weight:700}
+.chip.opt{background:transparent;border-style:dashed}
+.hint{line-height:1.8}
+:is(#work,#a_work) svg,.v svg,.pc svg{width:100%;height:auto;display:block;color:var(--fg)}
+:is(#work,#a_work){border:2px solid var(--line);transition:border-color .15s,box-shadow .15s;border-radius:8px;padding:4px;background:var(--bg)}
+.keys{display:flex;flex-wrap:wrap;gap:4px}
+.key{background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:6px 0;width:44px;text-align:center;line-height:1.2}
+.key small{display:block;font-size:.62rem;color:var(--mut)}
+.key.c4{border-color:var(--acc)}
+.kc{display:flex;flex-direction:column;gap:3px;align-items:center}
+.skey,.ph{display:block;width:44px;height:26px;padding:3px 0;font-size:.8rem;text-align:center}
+.skey{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.ph{visibility:hidden}
+.keys{row-gap:8px}
+.msg{min-height:1.4em;font-size:.9rem;margin:6px 0}
+.msg .ok{color:var(--ok)}.msg .bad{color:var(--bad)}.msg .tip{color:var(--mut)}
+.vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.v,.pc{border:1px solid var(--line);border-radius:8px;padding:4px;font-size:.78rem;color:var(--mut);background:var(--bg)}
+.pc.play{background:var(--hl);border-color:var(--acc)}
+.v .row{margin:2px 0}
+.v button{padding:3px 8px;font-size:.78rem}
+@media (max-width:640px){:is(#tabs,#a_tabs){grid-template-columns:repeat(4,1fr)}.vgrid{grid-template-columns:repeat(2,1fr)}.pgrid{grid-template-columns:repeat(2,1fr)}}
+
+
+[hidden]{display:none!important}
+.underwork{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.underwork .msg{flex:1}
+.saveside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-top:6px}
+.savebig{font-size:1.15rem;font-weight:700;padding:10px 24px;border-radius:12px;background:var(--ok);border-color:var(--ok);color:var(--okfg);box-shadow:0 3px 0 rgba(0,0,0,.18);animation:pop .35s ease-out}
+.savebig:not(:disabled){animation:pop .35s ease-out,glow 1.6s ease-in-out .35s infinite}
+.savebig:disabled{background:var(--mut);border-color:var(--mut);color:#fff;animation:pop .35s ease-out}
+.savekey{font-size:.72rem;color:var(--mut)}
+.stamp{font-weight:700;color:var(--ok);border:2px solid var(--ok);border-radius:10px;padding:6px 14px;transform:rotate(-4deg);animation:stamp .4s ease-out;background:var(--okbg)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes glow{50%{box-shadow:0 0 0 6px rgba(46,125,50,.25)}}
+@keyframes stamp{0%{transform:scale(1.8) rotate(-4deg);opacity:0}100%{transform:scale(1) rotate(-4deg);opacity:1}}
+.v.new{animation:flash 1.8s ease-out}
+@keyframes flash{0%,40%{background:var(--okbg);border-color:var(--ok)}}
+.v.editing{border:2px dashed var(--acc)}
+.v .tag{font-size:.72rem;color:var(--acc);font-weight:700}
+.tog{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:1rem;padding:7px 14px;border:2px solid var(--tc);color:var(--tc);background:var(--card);border-radius:12px}
+.tog .ic{font-size:1.4rem;line-height:1}
+.tog i{font-style:normal;font-size:.68rem;padding:1px 7px;border-radius:99px;border:1.5px solid currentColor;opacity:.75}
+.tog:hover{background:color-mix(in srgb,var(--tc) 10%,var(--card))}
+.tog.sel{background:var(--tc);color:var(--togfg);box-shadow:0 0 0 4px color-mix(in srgb,var(--tc) 28%,transparent)}
+.tog.sel i{background:var(--togfg);color:var(--tc);border-color:var(--togfg);opacity:1}
+.sepv{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+:is(#work,#a_work).m-sh{border-color:var(--shc)}
+:is(#work,#a_work).m-ch{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--chc) 55%,transparent)}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
+.gcard{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.gcard:hover{border-color:var(--acc)}
+.gwrap{position:relative;display:flex}.gwrap .gcard{flex:1}
+.gdel{display:none;position:absolute;top:6px;right:6px;z-index:2;padding:3px 8px;font-size:.85rem;background:var(--card);color:var(--bad);border:1.5px solid var(--bad);border-radius:8px}
+body.is-admin .gdel{display:block}.gdelv{color:var(--bad);border-color:var(--bad)}
+.admrow{justify-content:flex-end;font-size:.88rem;margin-top:14px;gap:8px}.admrow .opn{color:var(--ok)}.admrow .cls{color:var(--bad)}
+.admrow button.warn{background:var(--bad);border-color:var(--bad)}.part.bad{color:var(--bad)}
+.gcard span.kb{font-size:.72rem;color:var(--rhy);font-weight:700}.gcard b{font-size:1rem}.gcard span{font-size:.85rem;color:var(--acc)}.gcard small{font-size:.75rem;color:var(--mut)}
+.gcard svg{width:100%;height:auto;display:block;color:var(--fg)}
+.upbox{margin-top:12px;padding:10px 12px;border:2px dashed var(--acc);border-radius:12px;background:var(--hl)}
+.upbox input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);min-width:0}
+.rowlbl{font-size:.85rem;font-weight:700;color:var(--acc);margin-right:2px}
+.rhybox{margin:6px 0 8px}
+.rhybox[open]{background:var(--rhybg);border:1.5px dashed var(--rhy);border-radius:12px;padding:8px 10px}
+.rhysum{list-style:none;display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--rhy);border:1.5px dashed var(--rhy);border-radius:99px;padding:5px 14px;font-size:.88rem;font-weight:700;background:var(--rhybg)}
+.rhysum::-webkit-details-marker{display:none}
+.rhybox[open] .rhysum{border-style:solid;background:var(--card)}
+.rhybox .op,.rhybox[open] .cl{display:none}.rhybox[open] .op{display:inline}
+:is(#rhyNow,#a_rhyNow){font-weight:400;font-size:.8rem}
+.rhys{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+:is(#rhy,#a_rhy) .rbtn{display:flex;flex-direction:column;align-items:center;padding:4px 8px;min-width:96px;background:var(--card);color:var(--rhy);border:1.5px solid var(--rhy);border-radius:10px}
+:is(#rhy,#a_rhy) .rbtn:hover{background:var(--rhybg)}
+:is(#rhy,#a_rhy) .rbtn.sel{background:var(--rhy);color:var(--rhyfg)}
+.rbtn svg{width:78px;height:auto;display:block}
+.rbtn span{font-size:.72rem;line-height:1.2}
+
+.dbtn{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 8px}
+.dbtn .ni{flex:none;display:block}
+.dbtn span{font-size:.85rem;line-height:1.25;text-align:left}
+#pstat{position:fixed;right:10px;bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:.78rem;color:var(--mut);z-index:5}
+:is(#work,#a_work) svg{cursor:crosshair;touch-action:manipulation}
+body{max-width:1500px}
+#game .panel{padding:10px;margin-bottom:10px}
+#game .dice{font-size:3rem}
+#game #tbl td,#game #tbl th{padding:1px 6px}
+#game #tbl .part{margin-bottom:4px}
+#home,#compose,#adv,#gallery{max-width:980px;margin-left:auto;margin-right:auto}
+#game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:start}
+#game>.back,#game>h1,#game>.sub{grid-column:1/-1}
+#game>.panel{grid-column:1}
+#game>.panel:last-child{grid-column:2;grid-row:4/span 3;position:sticky;top:8px;height:calc(100vh - 16px);display:flex;flex-direction:column;margin-bottom:0}
+#game>.panel:last-child #pal{flex:1;max-height:none}
+@media (max-width:1000px){#game{display:block}#game>.panel:last-child{position:static;height:auto;display:block;margin-bottom:14px}#game>.panel:last-child #pal{max-height:460px}}
+.back{margin-bottom:10px}
+.homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px;margin-top:18px}
+button.big{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;background:var(--card);color:var(--fg);border:2px solid var(--acc);border-radius:16px;font-size:2.4rem;line-height:1.2;text-align:center}
+button.big b{font-size:1.15rem;color:var(--acc)}
+button.big span{font-size:.85rem;color:var(--mut);font-weight:400}
+button.big:hover{background:var(--hl)}
+@media (max-width:640px){.homegrid{grid-template-columns:1fr}}
+.edbox{display:inline-flex;gap:4px;align-items:center}
+.edbox button{padding:6px 12px;font-weight:700;border-color:var(--edc);color:var(--edc)}
+:is(#work,#a_work).m-ed{border-color:var(--edc)}
+:is(#tabs,#a_tabs) button small.rn{font-size:.72rem;opacity:.85}
+.chrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
+.chb{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;padding:4px 10px;border-radius:10px;border:1.5px solid var(--acc);background:var(--card);color:var(--acc);font-weight:700;font-size:.9rem}
+.chb small{font-weight:400;font-size:.68rem;opacity:.85}
+.chb.sel{background:var(--acc);color:#fff}
+.big.locked{opacity:.65;border-style:dashed}
+.lock{font-style:normal;font-size:.78rem;color:var(--mut)}
+.lock.shake{animation:sh .15s 3;color:var(--bad)}
+</style>
+</head>
+<body>
+<section id="home">
+<h1>🎼 모차르트의 음악의 주사위 놀이</h1>
+<p class="sub">하고 싶은 활동을 골라 주세요.</p>
+<div class="homegrid">
+<button class="big" data-go="game">🎲<b>모차르트의 음악의 주사위 놀이</b><span>주사위로 16마디 왈츠 만들기</span></button>
+<button class="big" data-go="compose">✍️<b>내가 직접 작곡해보기</b><span>중심 음으로 나만의 마디 만들기</span></button>
+<button class="big" data-go="adv" id="advCard">🎓<b>작곡해보기 심화</b><span>조성 고르기 · 다양한 화음</span><em class="lock" id="advLock">🔒 기본 작곡 16마디를 완성하고 재생하면 열려요</em></button>
+<button class="big" data-go="gallery">🌐<b>친구들 작품 구경하기</b><span>친구들이 올린 곡 듣기</span></button>
+</div></section>
+<section id="game" hidden>
+<div class="back"><button class="ghost" data-go="home">← 처음 화면으로</button></div>
+
+<h1>🎲 모차르트 음악의 주사위 놀이</h1>
+<p class="sub">주사위 합으로 숫자표에서 마디 번호를 찾아 16칸을 채워요.</p>
+
+<div class="panel">
+  <div class="dice" id="dice"><span id="d1">⚀</span><span id="d2">⚀</span></div>
+  <div id="info">굴리기를 눌러 첫 번째 마디를 만들어 보세요.</div>
+  <div class="btns">
+    <button id="roll">🎲 주사위 굴리기</button>
+    <button id="auto" class="ghost">16번 한 번에</button>
+    <button id="play" class="ghost" disabled>▶ 재생</button>
+    <button id="stop" class="ghost" disabled>■ 정지</button>
+    <button id="reset" class="ghost">처음부터</button>
+  </div>
+  <div class="btns" style="margin-top:10px">
+    <label><input type="checkbox" id="manual" checked> 마디를 직접 골라 넣기</label>
+    <label><input type="checkbox" id="rep" checked> 반복 연주(원곡처럼)</label>
+  </div>
+</div>
+
+<div class="panel" id="tbl"></div>
+<div class="panel">
+  <p class="part">1부 (마디 1–8)</p><div class="grid" id="g1"></div>
+  <p class="part" style="margin-top:12px">2부 (마디 9–16)</p><div class="grid" id="g2"></div>
+</div>
+<div class="panel"><p class="part">악보표 — 나온 번호의 마디를 클릭하세요</p><div id="pal"></div></div>
+
+</section>
+<section id="compose" hidden>
+<div class="back"><button class="ghost" data-go="home">← 처음 화면으로</button></div>
+
+<h1>✍️ 내가 직접 작곡해보기</h1>
+<p class="sub">다장조 · 3/8박자 · 한 마디 = 16분음표 6칸</p>
+
+<div class="panel"><p class="part">마디를 고르세요 <span id="prog"></span></p><div id="tabs"></div></div>
+
+<div class="panel">
+  <div class="row"><div id="hint" class="hint"></div><button class="ghost" id="hearHint">🔊 중심 음</button></div>
+  <div class="row" id="durs"></div>
+  <details class="rhybox" id="rhyBox"><summary class="rhysum"><span class="cl">🥁 리듬 틀 펼치기 ▾</span><span class="op">🥁 리듬 틀 접기 ▴</span><span id="rhyNow"></span></summary><p class="part" style="margin:8px 0 0">고르면 음표 길이가 순서대로 자동으로 바뀌어요.</p><div class="rhys" id="rhy"></div></details>
+  <div class="row"><span class="rowlbl">② 도구</span><button class="tog" id="shTog" style="--tc:var(--shc)" title="켜 두면 놓는 음마다 ♯이 붙어요 (Shift+클릭도 돼요)"><span class="ic">♯</span>샵 붙이기<i>OFF</i></button><button class="tog" id="chTog" style="--tc:var(--chc)" title="켜 두면 가까운 음표 위에 같은 길이로 음이 쌓여요. 같은 음을 다시 누르면 빠져요."><span class="ic">🎶</span>화음 쌓기<i>OFF</i></button><button class="tog" id="edTog" style="--tc:var(--edc)" title="음표를 클릭해 골라서 반음씩 올리고 내려요. 화음 속 음도 하나씩 고칠 수 있어요."><span class="ic">✏️</span>음 수정<i>OFF</i></button><span class="edbox" id="edBox" hidden><button class="ghost" id="edUp" title="반음 올리기 (↑)">▲</button><button class="ghost" id="edDn" title="반음 내리기 (↓)">▼</button><button class="ghost" id="edDel" title="이 음 빼기 (Delete)">✕ 빼기</button><span id="edName" class="part"></span></span></div>
+  <div class="row"><button class="ghost" id="restBtn">쉼표</button><button class="ghost" id="undo">↶ 한 칸 지우기</button><button class="ghost" id="clear">모두 지우기</button><button class="ghost" id="hear">▶ 들어보기</button></div>
+  <div id="work"></div>
+  <div class="underwork"><div class="msg" id="msg"></div><div class="saveside"><button id="saveBtn" class="savebig" hidden>💾 저장!</button><span id="saveKey" class="savekey" hidden>Enter ↵</span><span id="stamp" class="stamp" hidden></span></div></div>
+  <p class="part">💡 음표 클릭 → <b>▲▼</b>(↑↓ 키) 반음 이동 · <b>Delete</b> 빼기 · <b>Esc</b> 해제 · <b>Shift+클릭</b> ♯</p>
+</div>
+
+<div class="panel"><p class="part">저장한 마디 <span id="cnt"></span></p><div class="vgrid" id="vars"></div></div>
+
+<div class="panel">
+  <p class="part">🎲 내 마디로 곡 만들기 — 16자리에 모두 마디가 있어야 해요.</p>
+  <div class="row"><button id="mk" disabled>🎲 주사위 굴려 곡 만들기</button><button class="ghost" id="pp" disabled>▶ 재생</button><button class="ghost" id="st">■ 정지</button></div>
+  <div class="pgrid" id="piece"></div>
+  <div class="upbox" id="upBox" hidden><b>🌐 이 곡을 친구들에게 공개하기</b><div class="row"><input id="upName" maxlength="12" placeholder="이름(별명)" size="10"><input id="upTitle" maxlength="30" placeholder="곡 제목" size="18"><button id="upBtn">올리기</button></div><span id="upMsg" class="part"></span></div>
+</div>
+
+<div class="panel">
+  <p class="part">💾 백업 — 텍스트로 복사해 두었다가 다시 불러올 수 있어요.</p>
+  <div class="row"><button class="ghost" id="exp">📋 내보내기</button><button class="ghost" id="imp">📥 불러오기</button><span id="ioMsg" class="part"></span></div>
+  <textarea id="io" rows="4" style="width:100%;font-family:monospace;font-size:.75rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px" placeholder="불러올 텍스트를 여기에 붙여 넣으세요"></textarea>
+</div>
+
+</section>
+<section id="gallery" hidden>
+<div class="back"><button class="ghost" data-go="home">← 처음 화면으로</button></div>
+<h1>🌐 친구들 작품 구경하기</h1>
+<div class="panel" id="gList">
+  <div class="row"><button class="ghost sel" id="gNew">🆕 최신순</button><button class="ghost" id="gHot">❤️ 인기순</button><button class="ghost" id="gRe">🔄 새로고침</button><span id="gMsg" class="part"></span></div>
+  <div class="ggrid" id="gItems"></div>
+  <div class="row"><button class="ghost" id="gMore" hidden>더 보기</button></div>
+</div>
+<div class="panel" id="gView" hidden>
+  <div class="row"><button class="ghost" id="gBack">← 목록</button><b id="gTitle" style="font-size:1.15rem"></b><span id="gBy" class="part"></span></div>
+  <div class="row"><button id="gPlay">▶ 재생</button><button class="ghost" id="gStop">■ 정지</button><button class="ghost" id="gRoll">🎲 다시 굴리기</button><button class="ghost" id="gOrig" hidden>↺ 원래 곡</button><button class="ghost" id="gLike">❤️ <span id="gLikes">0</span></button><button class="ghost gdelv" id="gDelV" hidden>🗑 이 작품 삭제</button><span id="gVMsg" class="part"></span></div>
+  <div class="pgrid" id="gPiece"></div>
+</div>
+<div class="row admrow" id="gAdmin"></div>
+</section>
+<div id="pstat" hidden></div>
+<script>
+/* ===== 🌐 공개 갤러리(Firebase) 설정 =====
+   Firebase 콘솔 → 프로젝트 설정 → 일반 → 내 앱(웹 앱)에 나오는 firebaseConfig 를
+   아래 null 자리에 그대로 붙여 넣으세요. 예)
+   window.FIREBASE_CONFIG = {
+     apiKey: "AIzaSyBTdQmQl1hWOOSrf7JmjIg4eXOyNn9PCG8", authDomain: "mozart-dice-35504.firebaseapp.com", projectId: "mozart-dice-35504",
+     storageBucket: "mozart-dice-35504.firebasestorage.app", messagingSenderId: "738629988606", appId: "1:738629988606:web:823ab85af131eb936335af"
+   };
+   null 이면 '작품 올리기'와 '친구들 작품 구경하기'가 꺼진 상태로 동작해요. */
+window.FIREBASE_CONFIG = null;
+
+/* 🔑 관리자(선생님) 구글 계정 이메일 — 이 계정으로 로그인하면 작품 삭제·올리기 닫기를 할 수 있어요.
+   Firestore 보안 규칙에 적은 이메일과 똑같이 (소문자로) 적어 주세요. 비워 두면 로그인 버튼이 안 보여요. */
+window.ADMIN_EMAIL = "jihojaho1013@gmail.com";
+</script>
+<script>
+/* 음자리표: FreeSerif(GNU FreeFont, 글꼴 예외 조항에 따라 문서 포함 허용) 글리프 윤곽을 SVG 경로로 변환 */
+window.CLEF={g:{d:"M434 2Q464 -103 464 -170Q464 -223 427 -257Q390 -291 337 -291Q287 -291 250 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401 -248Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60Q120 132 120 232Q120 267 131.5 303Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313 839.5Q346 900 379 900Q389 900 401.5 887Q414 874 426 851Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333 748Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466 216Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214Q289 187 289 158Q289 143 295 128.5Q301 114 309.5 104Q318 94 327 86Q336 78 342 74.5Q348 71 348 71L340 66Q307 75 277.5 106Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223 55Q278 6 348 6Q365 6 407 17Z",x0:120,ref:200,u:168},f:{d:"M564 704Q582 704 594.5 691Q607 678 607 661Q607 644 593 631Q579 618 563 618Q521 618 521 663Q521 681 534 692.5Q547 704 564 704ZM607 469Q607 450 594 437Q581 424 564 424Q521 424 521 469Q521 485 533.5 498Q546 511 564 511Q582 511 594.5 497Q607 483 607 469ZM285 757Q366 757 421 701.5Q476 646 476 569Q476 531 465.5 495Q455 459 432 426.5Q409 394 386 367Q363 340 326 313Q289 286 264 267.5Q239 249 196.5 226Q154 203 135.5 193.5Q117 184 80 166L75 182Q76 183 102 200Q128 217 144 227.5Q160 238 191.5 263Q223 288 244 309.5Q265 331 291.5 363.5Q318 396 334 427Q350 458 361.5 498Q373 538 373 578Q373 735 262 735Q225 735 199 725.5Q173 716 161.5 702Q150 688 145 677.5Q140 667 140 659Q140 644 160 644Q168 644 179 647.5Q190 651 194 651Q221 651 239 634Q257 617 257 592Q257 563 235 544Q213 525 183 525Q144 525 119 548Q94 571 94 607Q94 673 150.5 715Q207 757 285 757Z",x0:75,ref:566,u:190}};
+window.clefPath=function(kind,x,yLine,sp){const c=CLEF[kind],k=sp/c.u;return `<path d="${c.d}" fill="currentColor" stroke="none" transform="translate(${x} ${yLine}) scale(${k} ${-k}) translate(${-c.x0} ${-c.ref})"/>`};
+/* 길이 버튼용 음표 그림 */
+window.noteIcon=function(kind){
+ const head=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="3.6" transform="rotate(-20 ${x} ${y})" fill="currentColor" stroke="none"/>`;
+ const stemUp=(x,y,top)=>`<line x1="${x+4.4}" x2="${x+4.4}" y1="${y}" y2="${top}" stroke="currentColor" stroke-width="1.4"/>`;
+ const flag=(x,top)=>`<path d="M${x+4.4} ${top}q9 7 5.5 18" fill="none" stroke="currentColor" stroke-width="1.7"/>`;
+ const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="1.7" fill="currentColor"/>`;
+ let w=26,b="";
+ if(kind==="t"){w=64;const xs=[11,31,51],ys=[34,30,34];
+  b=xs.map((x,i)=>head(x,ys[i])+stemUp(x,ys[i],16)).join("")+`<line x1="${xs[0]+4.4}" x2="${xs[2]+4.4}" y1="16" y2="16" stroke="currentColor" stroke-width="3.2"/><path d="M${xs[0]+3} 11V7H${xs[1]-1}M${xs[1]+10} 7H${xs[2]+6.4}V11" fill="none" stroke="currentColor" stroke-width="1"/><text x="${xs[1]+4.5}" y="10.5" font-size="11" font-style="italic" font-weight="700" text-anchor="middle" fill="currentColor" font-family="Georgia,serif">3</text>`}
+ else{const x=11,y=30,top=7;b=head(x,y)+stemUp(x,y,top);
+  if(kind===1)b+=flag(x,top)+flag(x,top+6);
+  else if(kind===2||kind===3)b+=flag(x,top);
+  if(kind===3||kind===6){b+=dot(x+11,y-1.5);w=30}}
+ return `<svg class="ni" viewBox="0 0 ${w} 40" width="${w*.95}" height="38" aria-hidden="true">${b}</svg>`};
+</script>
+
+<script>
+window.PianoSamples=(function(){
+ const PCS={C:0,"C#":1,Db:1,D:2,"D#":3,Eb:3,E:4,F:5,"F#":6,Gb:6,G:7,"G#":8,Ab:8,A:9,"A#":10,Bb:10,B:11};
+ const URLS=["https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/acoustic_grand_piano-mp3.js","https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3.js"];
+ const bufs={};let keys=[],status="idle",subs=[];
+ const set=s=>{status=s;subs.forEach(f=>{try{f(s)}catch(e){}})};
+ const b64=u=>{const b=atob(u.slice(u.indexOf(",")+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer};
+ function inject(url){return new Promise((res,rej)=>{const el=document.createElement("script");el.src=url;el.async=true;const to=setTimeout(()=>rej(new Error("timeout")),30000);el.onload=()=>{clearTimeout(to);res()};el.onerror=()=>{clearTimeout(to);rej(new Error("load"))};document.head.appendChild(el)})}
+ async function decode(){
+  const sf=window.MIDI&&window.MIDI.Soundfont&&window.MIDI.Soundfont.acoustic_grand_piano;if(!sf)throw new Error("nofont");
+  const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new AC(2,1,44100);
+  for(const name of Object.keys(sf)){const m=name.match(/^([A-G][b#]?)(-?\d)$/);if(!m||PCS[m[1]]==null)continue;
+   try{const b=await new Promise((r,j)=>oc.decodeAudioData(b64(sf[name]),r,j));bufs[12*(+m[2]+1)+PCS[m[1]]]=b}catch(e){}}
+  keys=Object.keys(bufs).map(Number).sort((a,b)=>a-b);if(keys.length<20)throw new Error("few")}
+ async function load(){if(status!=="idle")return;set("loading");
+  for(const u of URLS){try{await inject(u);await decode();set("ready");return}catch(e){}}
+  set("failed")}
+ function play(c,dest,midi,t,dur,vol){
+  if(status!=="ready")return false;
+  let best=bufs[midi]?midi:null;if(best==null){let d=1e9;for(const k of keys){const x=Math.abs(k-midi);if(x<d){d=x;best=k}}}
+  if(best==null)return false;
+  const src=c.createBufferSource();src.buffer=bufs[best];src.playbackRate.value=Math.pow(2,(midi-best)/12);
+  const g=c.createGain(),hold=Math.max(dur*1.2,.28),rel=.3,lv=vol*2.6*(.92+Math.random()*.16);
+  g.gain.setValueAtTime(lv,t);g.gain.setTargetAtTime(0,t+hold,rel/3);
+  src.connect(g);g.connect(dest);src.start(t);src.stop(t+hold+rel*2);return true}
+ return {load,play,on:f=>{subs.push(f);f(status)},get status(){return status}}
+})();
+</script>
+<script>
+/* ===== 공용 오디오 엔진 =====
+   - AudioContext 하나를 계속 재사용 (재생할 때마다 새로 만들면 시작이 늦어짐)
+   - 모든 음을 한꺼번에 예약하지 않고 0.5초 앞까지만 조금씩 예약 (한꺼번에 수천 개를 만들면 앞부분이 밀리거나 끊김)
+   - 칸 강조 표시는 실제 오디오 시계(currentTime)를 보고 맞춤 */
+window.AE=(function(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ let ctx=null,master=null,nbuf=null,sess=null;
+ function build(){
+  master=ctx.createGain();master.gain.value=.85;const k=ctx.createDynamicsCompressor();master.connect(k);k.connect(ctx.destination);
+  const n=ctx.sampleRate*1.8|0,ir=ctx.createBuffer(2,n,ctx.sampleRate);for(let h=0;h<2;h++){const d=ir.getChannelData(h);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5)}
+  const cv=ctx.createConvolver();cv.buffer=ir;const w=ctx.createGain();w.gain.value=.2;master.connect(cv);cv.connect(w);w.connect(k);
+  nbuf=ctx.createBuffer(1,ctx.sampleRate*.05|0,ctx.sampleRate);const nd=nbuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*Math.pow(1-i/nd.length,3)}
+ function get(){
+  if(!ctx){try{ctx=new AC({latencyHint:"interactive"})}catch(e){ctx=new AC()}build()}
+  if(ctx.state!=="running"&&ctx.resume){try{const p=ctx.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+  return ctx}
+ function synth(dest,midi,t,dur,vol){const c=ctx;
+  const f=440*Math.pow(2,(midi-69)/12),hold=Math.max(dur*1.05,.14),v=vol*.5;
+  const out=c.createGain();out.gain.setValueAtTime(1,t);out.gain.setTargetAtTime(0,t+hold,.08);
+  const lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=Math.min(9000,f*6+1200);lp.Q.value=.4;lp.connect(out);out.connect(dest);
+  const A=[1,.55,.38,.22,.14,.09,.05],B=.00012*Math.pow(f/261.6,2),T=1.5*Math.pow(261.6/f,.45);
+  A.forEach((a,i)=>{const n=i+1,o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f*n*Math.sqrt(1+B*n*n);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*a,t+.004);g.gain.setTargetAtTime(0,t+.004,T/(1+.6*i));
+   o.connect(g);g.connect(lp);o.start(t);o.stop(t+hold+.7);if(i<3){const o2=c.createOscillator();o2.type="sine";o2.frequency.value=o.frequency.value*1.0011;o2.connect(g);o2.start(t);o2.stop(t+hold+.7)}});
+  const s=c.createBufferSource();s.buffer=nbuf;const bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=Math.min(f*3,5000);bp.Q.value=.8;const ng=c.createGain();ng.gain.value=v*.5;s.connect(bp);bp.connect(ng);ng.connect(out);s.start(t)}
+ function note(dest,m,t,d,v){if(window.PianoSamples&&PianoSamples.play(ctx,dest,m,t,d,v))return;synth(dest,m,t,d,v)}
+ // 리듬용 타악기: 우드블록 '딱' (k=1이면 강박: 더 높은 소리 + 킥 드럼)
+ function click(dest,t,k,vol){const c=ctx,o=c.createOscillator(),g=c.createGain();o.type="triangle";
+  o.frequency.setValueAtTime(k===1?1750:1250,t);o.frequency.exponentialRampToValueAtTime(k===1?900:700,t+.05);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.001);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(g);g.connect(dest);o.start(t);o.stop(t+.09);
+  const n=c.createBufferSource();n.buffer=nbuf;const bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=k===1?3200:2600;bp.Q.value=1.2;const ng=c.createGain();
+  ng.gain.setValueAtTime(vol*.9,t);ng.gain.exponentialRampToValueAtTime(.001,t+.03);n.connect(bp);bp.connect(ng);ng.connect(dest);n.start(t);n.stop(t+.05);
+  if(k===1){const ko=c.createOscillator(),kg=c.createGain();ko.type="sine";ko.frequency.setValueAtTime(130,t);ko.frequency.exponentialRampToValueAtTime(48,t+.12);
+   kg.gain.setValueAtTime(vol*1.4,t);kg.gain.exponentialRampToValueAtTime(.001,t+.18);ko.connect(kg);kg.connect(dest);ko.start(t);ko.stop(t+.2)}}
+ const lat=()=>ctx?(ctx.outputLatency||ctx.baseLatency||0):0;
+ function end(s,fade){if(sess===s)sess=null;if(!s.alive)return;s.alive=false;clearInterval(s.iv);cancelAnimationFrame(s.raf);clearTimeout(s.fb);
+  const g=s.bus.gain,now=ctx.currentTime;
+  if(fade){try{g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+.05)}catch(e){g.value=0}}
+  setTimeout(()=>{try{s.bus.disconnect()}catch(e){}},fade?300:4000);
+  if(s.onStop)try{s.onStop()}catch(e){}}
+ function stop(){if(sess)end(sess,true)}
+ // events: [{t:초, m:MIDI, d:길이(초), v:세기}], o: {cues:[{t,fn}], onStop, end, lead}
+ function play(events,o){o=o||{};stop();const c=get();
+  const s={alive:true,started:false,ev:events.slice().sort((a,b)=>a.t-b.t),i:0,cues:(o.cues||[]).slice().sort((a,b)=>a.t-b.t),ci:0,onStop:o.onStop,bus:c.createGain()};
+  s.end=s.ev.reduce((a,e)=>Math.max(a,e.t+e.d),o.end||0);
+  s.bus.connect(master);sess=s;
+  const cue=()=>{const at=c.currentTime-lat();
+   while(s.alive&&s.ci<s.cues.length&&s.t0+s.cues[s.ci].t<=at+.01){const q=s.cues[s.ci++];try{q.fn()}catch(e){}}
+   if(s.alive&&s.i>=s.ev.length&&s.ci>=s.cues.length&&at>=s.t0+s.end)end(s,false)};
+  const tick=()=>{if(!s.alive)return;const now=c.currentTime,look=document.hidden?1.5:.5;
+   // 브라우저가 잠깐 멈춰서 예약이 밀렸으면, 음을 한꺼번에 몰아 치지 않고 남은 곡 전체를 조금 뒤로 미룸
+   if(s.i<s.ev.length&&s.t0+s.ev[s.i].t<now)s.t0+=now+.03-(s.t0+s.ev[s.i].t);
+   while(s.i<s.ev.length&&s.t0+s.ev[s.i].t<now+look){const e=s.ev[s.i++];if(e.k)click(s.bus,s.t0+e.t,e.k,e.v);else note(s.bus,e.m,s.t0+e.t,e.d,e.v)}
+   cue()};
+  const frame=()=>{if(!s.alive)return;cue();s.raf=requestAnimationFrame(frame)};
+  const begin=()=>{if(!s.alive||s.started)return;s.started=true;s.t0=c.currentTime+(o.lead==null?.1:o.lead);tick();s.iv=setInterval(tick,40);s.raf=requestAnimationFrame(frame)};
+  if(c.state==="running")begin();else{const p=c.resume&&c.resume();if(p&&p.then)p.then(begin,begin);s.fb=setTimeout(begin,500)}}
+ // 첫 터치/클릭 때 미리 오디오를 깨워 두면 첫 재생도 바로 시작됨
+ document.addEventListener("pointerdown",()=>get(),{capture:true,once:true});
+ return {get,play,stop}
+})();
+</script>
+<script>(function(){
+
+const R=["I","II","III","IV","V","VI","VII","VIII"];
+// 숫자표 (행: 합 2~12, 열: I~VIII)
+const T1=[[96,22,141,41,105,122,11,30],[32,6,128,63,146,46,134,81],[69,95,158,13,153,55,110,24],[40,17,113,85,161,2,159,100],[148,74,163,45,80,97,36,107],[104,157,27,167,154,68,118,91],[152,60,171,53,99,133,21,127],[119,84,114,50,140,86,169,94],[98,142,42,156,75,129,62,123],[3,87,165,61,135,47,147,33],[54,130,10,103,28,37,106,5]];
+const T2=[[70,121,26,9,112,49,109,14],[117,39,126,56,174,18,116,83],[66,139,15,132,73,58,145,79],[90,176,7,34,67,160,52,170],[25,143,64,125,76,136,1,93],[138,71,150,29,101,162,23,151],[16,155,57,175,43,168,89,172],[120,88,48,166,51,115,72,111],[65,77,19,82,137,38,149,8],[102,4,31,164,144,59,173,78],[35,20,108,92,12,124,44,131]];
+// 악보표: "오른손(멜로디);왼손 패턴". 단위=16분음표(한 마디=6). @=딸림화음+볼타
+const M=["f5:2 d5:2 g5:2;f3:2 d3:2 g3:2", "a4:2 f#4:1 g4:1 b4:1 g5:1;b2+g3:4 r:2", "g5:2 c5:2 e5:2;c3+e3:4 r:2", "g5:2 d5:4;g2:1 b2:1 g3:2 b2:2", "g4+b4+d5+g5:4 r:2;V", "g4:2 c5:2 e5:2;c3+e3:4 r:2", "e5:1 c5:1 e5:1 g5:1 c6:1 g5:1;c3+g3:4 r:2", "c5:4 r:2;c3:2 g2:2 c2:2", "c5+e5:2 b4+d5:2 r:2;g3:4 g2:2", "b4:1 a4:1 b4:1 c5:1 d5:1 b4:1;g3:4 r:2", "e5:1 c5:1 b4:1 a4:1 g4:1 f#4:1;c3:2 d3:2 d2:2", "e4+c5:2 e4+c5:2 e4+c5:2;c3:2 c3:2 c3:2", "c5:2 g4:2 e4:2;e3+g3:4 e3+g3:2", "c5:4 r:2;c3:2 g2:2 c2:2", "e5:2 g5:1 e5:1 c5:2;c3+g3:4 c3+e3:2", "a5:2 f#5:2 d5:2;d3+f#3:4 c3+f#3:2", "c5:1 g4:1 c5:1 e5:1 g4:1 c5:1;e3+g3:4 r:2", "g4:2 c5:2 e5:2;c3+e3:4 c3+g3:2", "e5:1 c5:1 e5:2 g5:2;c3+g3:4 c3+e3:2", "g5:2 b5:1 d6:1 d5:2;b2:4 r:2", "c5:1 e5:1 g5:1 d5:1 a4:1 f#5:1;c3:2 d3:2 d2:2", "e5:2 c5:2 g4:2;c3:4 r:2", "f5:1 e5:1 d5:1 e5:1 f5:1 g5:1;f3:1 e3:1 d3:1 e3:1 f3:1 g3:1", "g4+b4+d5+g5:4 r:2;V", "d4:1 f#4:1 a4:1 d5:1 f#5:1 a5:1;d3:4 c3:2", "c5+e5:2 c5+e5:2 c5+e5:2;c3:1 e3:1 g3:1 e3:1 c4:1 c3:1", "f5:1 e5:1 f5:1 d5:1 c5:1 b4:1;g3+b3:4 r:2", "f#5:1 d5:1 a4:1 a5:1 f#5:1 d5:1;c3+a3:4 r:2", "b4:1 d5:1 g5:1 d5:1 b4:2;g3:4 g2:2", "g4+b4+d5+g5:4 r:2;V", "e5:1 c5:1 g4:2 e5:2;c3+g3:4 c3+g3:2", "g4:2 c5:2 e5:2;c3+e3:4 r:2", "g4+b4+d5+g5:4 r:2;V", "e5:1 c5:1 d5:1 b4:1 g4:2;g3:4 r:2", "a4:2 d5:2 f#5:2;d3+f#3:4 c3+a3:2", "a4:1 e5:1 d5:1 g5:1 f#5:1 a5:1;c3:2 d3:2 d2:2", "g5:1 b5:1 g5:1 d5:1 b4:2;b2+d3:4 r:2", "c5:2 g4:2 e5:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "g5:2 g4:2 g4:2;b2:1 d3:1 g3:1 d3:1 b2:1 g2:1", "c5:1 b4:1 c5:1 e5:1 g4:1 c5:1;c3+e3:4 r:2", "c5:1 b4:1 c5:1 e5:1 g4:2;c3+e3:4 r:2", "b4:1 c5:1 d5:1 b4:1 a4:1 g4:1;g2:4 r:2", "g5:2 f5:1 e5:1 d5:1 c5:1;c3+e3:4 r:2", "a4:2 f5:1 d5:1 a4:1 b4:1;f3:4 g3:2", "c5:1 b4:1 c5:1 g4:1 e4:1 c4:1;e3+g3:4 r:2", "g5:2 b5:1 g5:1 d5:1 b4:1;b2+d3:4 r:2", "g5:2 g5:1 d5:1 b5:2;b2+d3:4 r:2", "e5:2 c5:1 e5:1 g5:1 c6:1;c3+g3:4 c3+e3:2", "e5:2 c5:2 g4:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "c5:2 e5:1 c5:1 g4:2;e3+g3:4 r:2", "c5:1 g4:1 e5:1 c5:1 g5:1 e5:1;c3+e3:4 r:2", "d5:1 c#5:1 d5:1 f5:1 g4:1 b4:1;f3:4 g3:2", "c5+e5:2 c5+e5:1 d5+f5:1 e5+g5:2;c3:4 r:2", "e4+c5:2 e4+c5:2 e4+c5:2;c3:2 c3:2 c3:2", "g5:2 b5:2 d5:2;b2+d3:4 r:2", "d5:1 b4:1 g4:2 r:2;g2+g3:4 g3:2", "e5:2 c5:2 g4:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "g5:2 e5:2 c5:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "g5:2 c5:2 e5:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "g5:2 f5:1 e5:1 d5:1 c5:1;c3+e3:4 r:2", "c5:2 e5:1 c5:1 g5:2;e3+g3:4 r:2", "e5:1 c5:1 b4:1 g4:1 a4:1 f#4:1;c3:2 d3:2 d2:2", "e5:1 c5:1 b4:1 c5:1 g4:2;c3:4 r:2", "e5:1 g5:1 c6:1 g5:1 e5:1 c5:1;c3+g3:4 c3+g3:2", "d5:1 a4:1 d5:2 f#5:2;d3+f#3:4 r:2", "f#5:2 a5:2 f#5:2;d3+a3:2 d3+f#3:2 c3+d3:2", "c5:1 b4:1 c5:1 e5:1 g4:1 c5:1;c3+e3:4 e3+g3:2", "g5:2 b5:1 g5:1 d5:1 g5:1;b2:4 r:2", "g5:2 e5:2 c5:2;c3+e3:4 r:2", "f#5:2 a5:1 f#5:1 d5:1 f#5:1;d3:4 c3:2", "g5:1 b5:1 d6:1 b5:1 g5:2;b2+d3:4 b2+d3:2", "f5:1 e5:1 d5:1 c5:1 b4:1 d5:1;f3:4 g3:2", "g5:2 e5:2 c5:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "c6:1 b5:1 c6:1 g5:1 e5:1 c5:1;c3+e3:4 r:2", "d5+f#5:2 d5+f#5:2 d5+f#5:2;c3:2 c3:2 c3:2", "c6:1 b5:1 c6:1 g5:1 e5:1 c5:1;c3+e3:4 c3+g3:2", "g5:1 b5:1 g5:2 d5:2;b2+d3:4 b2+g3:2", "c5:2 c4:2 r:2;c3:4 c2:2", "c5:4 r:2;c3:2 g2:2 c2:2", "d5:2 a4:2 f#5:2;c3:4 r:2", "g4+b4+d5+g5:4 r:2;V", "d5:1 b4:1 g4:2 g5:2;b2+g3:4 b2+d3:2", "c5:4 r:2;c3:2 g2:2 c2:2", "c5:1 g4:1 e5:1 c5:1 g5:1 e5:1;c3+e3:4 r:2", "c5:2 e5:2 g4:2;e3+g3:4 r:2", "d5:2 d5:1 g5:1 b5:2;b2+g3:4 r:2", "g5:2 c5:2 e5:2;c3+e3:4 c3+g3:2", "g5:1 d5:1 g5:1 b5:1 g5:1 d5:1;b2+d3:4 b2+d3:2", "f5:1 e5:1 d5:2 g5:2;f3:1 e3:1 d3:2 g3:2", "f#5:1 a5:1 d6:1 a5:1 f#5:1 a5:1;c3+a3:4 c3+a3:2", "g4+b4+d5+g5:4 r:2;V", "b4+d5:2 g5:1 b5:1 d5:2;g2+g3:4 g3:2", "c5:4 r:2;c3:2 g2:2 c2:2", "g4+b4+d5+g5:4 r:2;V", "g5:2 e5:2 c5:2;c3+e3:4 r:2", "e5:2 c5:2 g4:2;c3:4 r:2", "g5:1 f#5:1 g5:1 d5:1 b4:1 g4:1;b2+d3:4 b2+g3:2", "c5:2 g4:2 e5:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "f#5:2 a5:2 d5:2;c3+a3:4 c3+a3:2", "g4+b4+d5+g5:4 r:2;V", "e5:1 d5:1 e5:1 g5:1 c6:1 g5:1;c3+g3:4 c3+e3:2", "f#5:1 d5:1 a4:2 f#5:2;c3+a3:4 c3+a3:2", "c5:1 e5:1 c5:1 g4:1 e4:2;e3+g3:4 r:2", "e5:1 d5:1 e5:1 g5:1 c6:1 g5:1;c3:4 r:2", "f#5:2 a5:1 f#5:1 d5:1 f#5:1;c3:4 r:2", "a4:2 d5:1 c5:1 b4:1 a4:1;c3:2 d3:2 d2:2", "g4+b4+d5+g5:4 r:2;V", "e5:2 g5:2 c6:2;c3+g3:4 c3+e3:2", "d5:1 f5:1 d5:1 f5:1 b4:1 d5:1;f3+a3:4 g3+d4:2", "b4+d5:1 a4+c5:1 a4+c5:1 g4+b4:1 g4+b4:1 f#4+a4:1;c3:2 d3:2 d2:2", "c5:4 r:2;c3:2 g2:2 c2:2", "e5:2 c5:2 g4:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "f5:2 d5:2 b4:2;g3+b3:4 r:2", "b4+d5:2 b4+d5:2 b4+d5:2;g3:2 g3:2 g3:2", "c5:1 g4:1 e5:1 c5:1 g5:1 e5:1;c3+e3:4 r:2", "d5:1 f5:1 a5:1 f5:1 d5:1 b4:1;f3:4 g3:2", "d5:1 a4:1 d5:1 f#5:1 a5:1 f#5:1;d3+f#3:4 r:2", "e5:1 a5:1 g5:1 b5:1 f#5:1 a5:1;c3:2 d3:2 d2:2", "e5:1 c5:1 g5:1 e5:1 c6:1 g5:1;c3+e3:4 r:2", "d6:2 a5:1 f#5:1 d5:1 a4:1;d3+f#3:4 c3+f#3:2", "g5:2 b5:1 g5:1 d5:2;b2+g3:4 r:2", "g5:1 f#5:1 g5:1 b5:1 d5:2;b2+d3:2 b2+d3:2 b2+g3:2", "g4+b4+d5+g5:4 r:2;V", "e4+c5:2 e4+c5:2 e4+c5:2;c3:2 c3:2 c3:2", "g5:1 e5:1 d5:1 b4:1 g4:2;g3:2 g2:2 r:2", "c5:1 g4:1 c5:1 e5:1 g5:1 c5+e5:1;e3:4 e3:1 c3:1", "g4+b4+d5+g5:4 r:2;V", "b4:2 d5:2 g5:2;g2:4 r:2", "a5:1 g5:1 f#5:1 g5:1 d5:2;b2+d3:2 b2+d3:2 b2+g3:2", "e4+c5:2 e4+c5:2 e4+c5:2;c3:2 c3:2 c3:2", "c5:4 r:2;c3:2 g2:2 c2:2", "c5+e5:2 b4+d5:1 g4+b4:1 g4:2;g3:2 g2:2 r:2", "d5:2 g5:1 d5:1 b4:1 d5:1;b2+g3:4 r:2", "a4:1 e5:1 b4+d5:1 a4+c5:1 g4+b4:1 f#4+a4:1;c3:2 d3:2 d2:2", "f#5:2 f#5:1 d5:1 a5:2;c2+d3:2 c2+d3:2 c2+d3:2", "c6:1 b5:1 c6:1 g5:1 e5:1 c5:1;c3+e3:4 r:2", "c5:2 g4:2 e5:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "a4+d5+f#5:2 f#5:4;d2:1 d3:1 c#3:1 d3:1 c3:1 d3:1", "g5:1 b5:1 g5:1 b5:1 d5:2;b2:4 r:2", "a4:2 a4:1 d5:1 f#5:2;c3+f#3:2 c3+f#3:2 c3+a3:2", "d5:1 e5:1 f5:1 d5:1 c5:1 b4:1;b2+g3:4 g2:2", "c5:2 g4:2 e5:2;c3+e3:4 r:2", "g5:2 d5:1 b4:1 g4:2;b2+d3:4 b2+d3:2", "g5:2 c5:2 e5:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "d5:1 f5:1 a4:1 d5:1 b4:1 d5:1;f3:4 g3:2", "f#4+d5:2 d5+f#5:2 f#5+a5:2;c3:2 c3:2 c3:2", "e5:1 c6:1 b5:1 g5:1 a5:1 f#5:1;c3:2 d3:2 d2:2", "c6:1 b5:1 c6:1 g5:1 e5:1 c5:1;c3+e3:4 r:2", "f5:1 d5:1 a4:2 b4:2;f3:4 g3:2", "g4+c5+e5:2 e5:4;c3:1 b2:1 c3:1 d3:1 e3:1 f#3:1", "c5:4 r:2;c3:2 g2:2 c2:2", "g5:2 f5:1 e5:1 d5:1 c5:1;c3+e3:4 r:2", "d5:1 a4:1 f#5:1 d5:1 a5:1 f#5:1;c3:4 r:2", "d5:1 c#5:1 d5:1 f#5:1 a5:1 f#5:1;c3:4 r:2", "g5:1 b5:1 g5:1 d5:1 b4:1 g4:1;b2+d3:4 r:2", "c5:1 g4:1 e5:1 c5:1 g5:2;e3+g3:4 r:2", "e5:1 d5:1 e5:1 g5:1 c6:1 g5:1;c3:4 r:2", "b4:2 d5:1 b4:1 a4:1 g4:1;g2:4 r:2", "e5:1 g5:1 d5:1 c5:1 b4:1 a4:1;c3:2 d3:2 d2:2", "c5:1 b4:1 c5:1 e5:1 g4:1 c5:1;c3+e3:4 c3+e3:2", "f#4+d5:2 f#4+d5:2 f#4+d5:2;c3:2 c3:2 c3:2", "e5:1 d5:1 e5:1 g5:1 c6:1 g5:1;c3+g3:4 c3+e3:2", "g5:1 f#5:1 g5:1 d5:1 b4:1 g4:1;b2+d3:4 r:2", "d5:2 g4:4;g3:1 f#3:1 g3:1 d3:1 b2:1 g2:1", "d5:2 b4:2 g4:2;b2:4 r:2", "d5:1 b5:1 g5:1 d5:1 b4:2;g3+b3:4 r:2", "c5:2 c5:1 d5:1 e5:2;c3+e3:4 r:2", "g5:2 f5:1 e5:1 d5:1 c5:1;c3+e3:4 e3+g3:2", "e5:1 g5:1 d5:1 g5:1 a4:1 f#5:1;c3:2 d3:2 d2:2", "c5:4 r:2;c3:2 g2:2 c2:2", "b4:1 c5:1 d5:1 e5:1 f5:1 d5:1;g2+g3:4 b2+g3:2", "c5:4 r:2;c3:2 g2:2 c2:2", "f5:1 a5:1 a4:2 b4:1 d5:1;f3:4 g3:2", "g4:2 c5:2 e5:2;c3+e3:1 g3:1 g3:1 g3:1 g3:1 g3:1", "e5:1 c5:1 b4:1 d5:1 g5:2;g3:2 g2:2 r:2", "a5:1 g5:1 b5:1 g5:1 d5:1 g5:1;b2+d3:4 b2+d3:2"];
+// 왼손 반주 패턴 (단순화)
+const BASS={V1:"g2:2 g3:1 f3:1 e3:1 d3:1",V2:"g2:2 b3:1 g3:1 f#3:1 e3:1"};
+const SEMI={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+function parse(s){return s.split(" ").map(t=>{const[p,d]=t.split(":");const ps=p==="r"?[]:p.split("+").map(n=>{const m=n.match(/^([a-g])(#?)(\d)$/);return SEMI[m[1]]+(m[2]?1:0)+12*(+m[3]+1)});return{p:ps,d:+d}})}
+function measure(n,ending){const[t,b]=M[n-1].split(";");return{treble:parse(t),bass:parse(b==="V"?BASS["V"+(ending||2)]:b)}}
+
+let picks=[],busy=false,ctx=null,timers=[];
+const $=id=>document.getElementById(id);
+const FACE="⚀⚁⚂⚃⚄⚅";
+function buildSlots(){for(const[g,off]of[["g1",0],["g2",8]]){$(g).innerHTML="";for(let i=0;i<8;i++){const d=document.createElement("div");d.className="slot";d.id="s"+(off+i);d.innerHTML=R[i]+"<br>(비어 있음)";$(g).appendChild(d)}}}
+function drawMini(cv,n){const w=cv.width=120,h=cv.height=60;const c=cv.getContext("2d");c.fillStyle=getComputedStyle(document.body).color;let t=0;for(const e of measure(n,2).treble){for(const p of e.p){const y=h-(p-58)/30*h;c.fillRect(t/6*w,y-2,Math.max(e.d/6*w-2,3),4)}t+=e.d}}
+function fillSlot(i){const k=picks[i];const el=$("s"+i);el.className="slot fill";el.innerHTML=R[i%8]+"<b>마디 "+k.m+"</b>(합 "+k.sum+")<canvas></canvas>";drawMini(el.querySelector("canvas"),k.m)}
+function pick(a,b){const i=picks.length,sum=a+b,tb=i<8?T1:T2,m=tb[sum-2][i%8];picks.push({sum,m});fillSlot(i);
+  $("info").textContent=(i+1)+"번째 굴림: "+a+" + "+b+" = "+sum+" → "+(i<8?"1부 ":"2부 ")+R[i%8]+"열 "+sum+"행 → "+m+"번 마디";
+  if(picks.length===16){$("play").disabled=false;$("roll").disabled=true;$("auto").disabled=true;$("info").textContent+=" — 완성! ▶ 재생을 눌러 보세요.";}}
+function rollOnce(){return new Promise(res=>{if(picks.length>=16)return res();busy=true;$("dice").classList.add("roll");let n=0;const iv=setInterval(()=>{$("d1").textContent=FACE[Math.random()*6|0];$("d2").textContent=FACE[Math.random()*6|0];if(++n>7){clearInterval(iv);$("dice").classList.remove("roll");const a=1+Math.random()*6|0,b=1+Math.random()*6|0;$("d1").textContent=FACE[a-1];$("d2").textContent=FACE[b-1];pick(a,b);busy=false;res()}},70)})}
+$("roll").onclick=()=>{if(!busy)rollOnce()};
+$("auto").onclick=async()=>{if(busy)return;while(picks.length<16)await rollOnce()};
+$("reset").onclick=()=>{stop();picks=[];buildSlots();$("roll").disabled=false;$("auto").disabled=false;$("play").disabled=true;$("info").textContent="굴리기를 눌러 첫 번째 마디를 만들어 보세요."};
+
+function uiIdle(){document.querySelectorAll(".slot.play").forEach(s=>s.classList.remove("play"));$("stop").disabled=true;$("play").disabled=picks.length!==16}
+function stop(){AE.stop();uiIdle()}
+$("stop").onclick=stop;
+$("play").onclick=()=>{if(picks.length!==16)return;const S=0.15,ev=[],cues=[];let t=0;
+  const A=[0,1,2,3,4,5,6,7],B=[8,9,10,11,12,13,14,15],seq=[];
+  if($("rep").checked){A.forEach(i=>seq.push([i,i==7?1:2]));A.forEach(i=>seq.push([i,2]));B.forEach(i=>seq.push([i,2]));B.forEach(i=>seq.push([i,2]))}
+  else{A.concat(B).forEach(i=>seq.push([i,2]))}
+  for(const[i,end]of seq){const k=measure(picks[i].m,end);
+    for(const[part,vol]of[[k.treble,.16],[k.bass,.11]]){let x=t;for(const e of part){e.p.forEach(p=>ev.push({t:x,m:p,d:e.d*S,v:vol/Math.sqrt(e.p.length)}));x+=e.d*S}}
+    const el=$("s"+i);cues.push({t,fn:()=>{document.querySelectorAll(".slot.play").forEach(s=>s.classList.remove("play"));el.classList.add("play")}});t+=6*S}
+  ev.push({t,m:48,d:.8,v:.12},{t,m:64,d:.8,v:.12},{t,m:72,d:.8,v:.14});
+  AE.play(ev,{cues,onStop:uiIdle});
+  $("play").disabled=true;$("stop").disabled=false};
+/* ===== 오선지 렌더링 ===== */
+const STEPS={c:0,d:1,e:2,f:3,g:4,a:5,b:6};
+function parseN(s){return s.split(" ").map(t=>{const[p,d]=t.split(":");return{d:+d,n:p==="r"?[]:p.split("+").map(x=>{const m=x.match(/^([a-g])(#?)(\d)$/);return{s:+m[3]*7+STEPS[m[1]],sh:!!m[2]}})}})}
+function staffSVG(n,w,clef){
+ const k=M[n-1].split(";"),sp=6,tB=70,bB=154,L=clef?32:6,U=w-L-8,X=t=>L+18+t*(U-30)/6;
+ let o=`<svg viewBox="0 0 ${w} 200" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor"><g stroke-width=".8" fill="none">`;
+ for(const b of[tB,bB])for(let i=0;i<5;i++)o+=`<line x1="${L}" x2="${w-4}" y1="${b-i*sp}" y2="${b-i*sp}"/>`;
+ o+=`<line x1="${L}" x2="${L}" y1="${tB-24}" y2="${bB}"/><line x1="${w-4}" x2="${w-4}" y1="${tB-24}" y2="${bB}"/></g>`;
+ if(clef)o+=clefPath("g",2,tB-sp,sp)+clefPath("f",2,bB-3*sp,sp);
+ const voice=(items,base,bot)=>{
+  const Y=s=>bot-(s-base)*sp/2;let t=0,h="";
+  const ev=items.map(e=>{const r={d:e.d,n:e.n,x:X(t)};t+=e.d;return r});
+  const dirOf=a=>{const v=a.flatMap(e=>e.n.map(q=>q.s-base));return v.reduce((x,y)=>x+y,0)/v.length<4?1:-1};
+  const ys=e=>e.n.map(q=>Y(q.s));
+  const sx=(e,d)=>d>0?e.x+3.6:e.x-3.6;
+  const stem=(e,d,tip)=>{const y=ys(e);return `<line x1="${sx(e,d)}" x2="${sx(e,d)}" y1="${d>0?Math.max(...y):Math.min(...y)}" y2="${tip}" stroke-width="1"/>`};
+  for(const e of ev){
+   if(!e.n.length){const yc=bot-12,x=e.x;h+=`<circle cx="${x-3}" cy="${yc-3}" r="1.9" stroke="none"/><path d="M${x-3} ${yc-3}Q${x+1} ${yc-3} ${x+3} ${yc-6}" fill="none" stroke-width="1.3"/><line x1="${x+3}" y1="${yc-6}" x2="${x-1.5}" y2="${yc+7}" stroke-width="1.5"/>`;continue}
+   for(const q of e.n){const dd=q.s-base,y=Y(q.s);
+    if(dd<0)for(let l=-2;l>=dd;l-=2)h+=`<line x1="${e.x-7}" x2="${e.x+7}" y1="${Y(base+l)}" y2="${Y(base+l)}" stroke-width=".8"/>`;
+    if(dd>8)for(let l=10;l<=dd;l+=2)h+=`<line x1="${e.x-7}" x2="${e.x+7}" y1="${Y(base+l)}" y2="${Y(base+l)}" stroke-width=".8"/>`;
+    h+=`<ellipse cx="${e.x}" cy="${y}" rx="3.8" ry="2.8" transform="rotate(-20 ${e.x} ${y})" stroke="none"/>`;
+    if(q.sh){const x0=e.x-12,y0=y;h+=`<g stroke-width="1"><line x1="${x0-1.8}" x2="${x0-1.8}" y1="${y0-6.5}" y2="${y0+5.5}"/><line x1="${x0+1.8}" x2="${x0+1.8}" y1="${y0-5.5}" y2="${y0+6.5}"/><line x1="${x0-4}" x2="${x0+4}" y1="${y0-1.2}" y2="${y0-3.2}" stroke-width="2"/><line x1="${x0-4}" x2="${x0+4}" y1="${y0+3.2}" y2="${y0+1.2}" stroke-width="2"/></g>`}
+    if(e.d==3||e.d==6)h+=`<circle cx="${e.x+7}" cy="${dd%2?y:y-3}" r="1.3" stroke="none"/>`}}
+  const grp=[];let cur=[];
+  for(const e of ev){if(e.n.length&&e.d<=2)cur.push(e);else{if(cur.length)grp.push(cur);cur=[]}}
+  if(cur.length)grp.push(cur);
+  const done=new Set();
+  for(const g of grp){if(g.length<2)continue;
+   const d=dirOf(g),by=d>0?Math.min(...g.flatMap(ys))-21:Math.max(...g.flatMap(ys))+21;
+   g.forEach((e,i)=>{done.add(e);h+=stem(e,d,by);
+    if(e.d==1){const nb=g[i+1]&&g[i+1].d==1,pb=g[i-1]&&g[i-1].d==1;
+     if(nb)h+=`<line x1="${sx(e,d)}" x2="${sx(g[i+1],d)}" y1="${by+4*d}" y2="${by+4*d}" stroke-width="2.2"/>`;
+     else if(!pb)h+=`<line x1="${sx(e,d)}" x2="${sx(e,d)+(g[i+1]?6:-6)}" y1="${by+4*d}" y2="${by+4*d}" stroke-width="2.2"/>`}});
+   h+=`<line x1="${sx(g[0],d)}" x2="${sx(g[g.length-1],d)}" y1="${by}" y2="${by}" stroke-width="2.6"/>`}
+  for(const e of ev){if(!e.n.length||done.has(e))continue;
+   const d=dirOf([e]),y=ys(e),tip=d>0?Math.min(...y)-21:Math.max(...y)+21;h+=stem(e,d,tip);
+   if(e.d<=3)h+=`<path d="M${sx(e,d)} ${tip} q${d>0?8:8} ${d>0?6:-6} 5 ${d>0?16:-16}" fill="none" stroke-width="1.3"/>`}
+  return h};
+ o+=voice(parseN(k[0]),30,tB)+voice(parseN(k[1]==="V"?BASS.V2:k[1]),18,bB);
+ return o+"</svg>"}
+
+/* ===== 숫자표 + 직접 넣기 ===== */
+let pending=null;
+function buildSlots(){
+ for(const[g,off]of[["g1",0],["g2",8]]){$(g).innerHTML="";for(let i=0;i<8;i++){const d=document.createElement("div");d.className="slot";d.id="s"+(off+i);d.innerHTML=R[i]+"<br>(비어 있음)";$(g).appendChild(d)}}
+ let h="";for(let n=1;n<=176;n++)h+=`<div class="card" data-n="${n}"><i>${n}번</i>${staffSVG(n,190,true)}</div>`;
+ $("pal").innerHTML=h;renderTable()}
+function renderTable(){const i=picks.length;
+ if(i>=16){$("tbl").innerHTML="<b>16마디 완성!</b> ▶ 재생을 눌러 보세요.";return}
+ const tb=i<8?T1:T2,col=i%8,row=pending?pending.sum-2:-1;
+ let h=`<p class="part">${i<8?1:2}부 숫자표 — 지금은 <b>${R[col]}</b>열${pending?" · 주사위 합 <b>"+pending.sum+"</b>":""}</p><div style="overflow-x:auto"><table><tr><th></th>`+R.map((r,c)=>`<th class="${c==col?"c":""}">${r}</th>`).join("")+"</tr>";
+ tb.forEach((r,ri)=>{h+=`<tr><th class="${ri==row?"r":""}">${ri+2}</th>`+r.map((v,c)=>`<td class="${c==col&&ri==row?"x":c==col?"c":ri==row?"r":""}">${v}</td>`).join("")+"</tr>"});
+ $("tbl").innerHTML=h+"</table></div>"}
+function markNext(){document.querySelectorAll(".slot").forEach(s=>s.classList.remove("next"));if(pending)$("s"+picks.length).classList.add("next")}
+function fillSlot(i){const k=picks[i],el=$("s"+i);el.className="slot fill";el.innerHTML=`${R[i%8]} · <b style="display:inline">마디 ${k.m}</b> (합 ${k.sum})`+staffSVG(k.m,230,true)}
+function place(sum,m){const i=picks.length;picks.push({sum,m});fillSlot(i);
+ const c=document.querySelector(`.card[data-n="${m}"]`);if(c)c.classList.add("used");
+ pending=null;markNext();renderTable();
+ if(picks.length===16){$("play").disabled=false;$("roll").disabled=true;$("auto").disabled=true;$("info").textContent="🎉 16마디 완성! ▶ 재생을 눌러 어떤 음악인지 들어 보세요."}
+ else{$("roll").disabled=false;$("auto").disabled=false}}
+function pick(a,b,forceAuto){const i=picks.length,sum=a+b,m=(i<8?T1:T2)[sum-2][i%8];
+ if(forceAuto||!$("manual").checked){$("info").textContent=`${i+1}번째 굴림: ${a}+${b}=${sum} → ${m}번 마디 자동 배치`;place(sum,m)}
+ else{pending={sum,m};$("roll").disabled=true;$("auto").disabled=true;markNext();renderTable();
+  $("info").innerHTML=`${i+1}번째 굴림: ${a}+${b}=<b>${sum}</b>. 숫자표에서 <b>${sum}행 ${R[i%8]}열</b>의 번호를 찾아, 아래 악보표에서 그 번호의 마디를 클릭하세요.`}}
+function rollOnce(auto){return new Promise(res=>{if(picks.length>=16)return res();busy=true;$("dice").classList.add("roll");let n=0;const iv=setInterval(()=>{$("d1").textContent=FACE[Math.random()*6|0];$("d2").textContent=FACE[Math.random()*6|0];if(++n>7){clearInterval(iv);$("dice").classList.remove("roll");const a=1+Math.random()*6|0,b=1+Math.random()*6|0;$("d1").textContent=FACE[a-1];$("d2").textContent=FACE[b-1];pick(a,b,auto);busy=false;res()}},70)})}
+$("roll").onclick=()=>{if(!busy&&!pending)rollOnce(false)};
+$("auto").onclick=async()=>{if(busy||pending)return;while(picks.length<16)await rollOnce(true)};
+$("pal").onclick=e=>{const c=e.target.closest(".card");if(!c)return;const n=+c.dataset.n;
+ if(!pending){$("info").textContent="먼저 🎲 주사위를 굴려 주세요!";return}
+ if(n===pending.m){const i=picks.length;$("info").textContent=`✅ ${n}번 마디를 ${R[i%8]}번 칸에 넣었어요!`;place(pending.sum,n)}
+ else{c.classList.add("bad");setTimeout(()=>c.classList.remove("bad"),500);$("info").innerHTML=`❌ ${n}번이 아니에요. 숫자표의 <b>${pending.sum}행 ${R[picks.length%8]}열</b> 칸을 다시 확인해 보세요.`}};
+$("reset").onclick=()=>{stop();picks=[];pending=null;buildSlots();$("roll").disabled=false;$("auto").disabled=false;$("play").disabled=true;$("info").textContent="굴리기를 눌러 첫 번째 마디를 만들어 보세요."};
+buildSlots();
+window.stopGame=stop;
+})();</script>
+<script>
+/* 심화 화면은 기본 작곡 화면의 HTML을 복제해서 만듦 (id 앞에 a_ 를 붙임) */
+(function(){const c=document.getElementById("compose"),a=document.createElement("section");a.id="adv";a.hidden=true;
+ a.innerHTML=c.innerHTML.replace(/\bid="([^"]+)"/g,'id="a_$1"').replace("<b>Shift+클릭</b> ♯","<b>Shift+클릭</b> 조표 반대");
+ c.after(a);
+ a.querySelector("h1").textContent="🎓 작곡해보기 심화";
+ const sub=a.querySelector(".sub");sub.textContent="조성을 고르고, 마디마다 바뀌는 화음에 맞춰 작곡해요.";
+ sub.insertAdjacentHTML("afterend",`<div class="panel"><div class="row"><span class="rowlbl">조성</span><span id="a_keys" class="chrow" style="margin:0"></span></div><div class="row"><span class="rowlbl">화성 진행</span><span id="a_pre" class="chrow" style="margin:0"></span></div></div>`);
+})();
+</script>
+<script>
+/* ===== 작곡 화면 공통 코드 — 기본(내가 직접 작곡해보기)과 심화(작곡해보기 심화)가 함께 씀 =====
+   P: 화면 요소 id 앞에 붙는 접두어("" 또는 "a_"), opts: 화면별 설정 (화성, 조표, 저장 위치 등) */
+window.Composer=function(P,opts){
+const $=id=>document.getElementById(P+id),SEC=document.getElementById(opts.section);
+const KO=["도","레","미","파","솔","라","시"],SEMI=[0,2,4,5,7,9,11],NM="cdefgab";
+const PC={c:"도",d:"레",e:"미",f:"파",g:"솔",a:"라",b:"시","c#":"도♯","d#":"레♯","f#":"파♯","g#":"솔♯","a#":"라♯","e#":"미♯","b#":"시♯",db:"레♭",eb:"미♭",gb:"솔♭",ab:"라♭",bb:"시♭",cb:"도♭",fb:"파♭"};
+const AS=a=>a>0?"#":a<0?"b":"",SYM=a=>a>0?"♯":a<0?"♭":"",accOfName=p=>p[1]==="#"?1:p[1]==="b"?-1:0;
+const harmAt=i=>opts.harm(i),tonic=()=>opts.tonic?opts.tonic():"c";
+const DUR=[[1,"16분 (1칸)"],[2,"8분 (2칸)"],[3,"점8분 (3칸)"],[4,"4분 (4칸)"],[6,"점4분 (6칸)"],["t","셋잇단 (4칸)"]];
+const midi=(s,a)=>SEMI[s%7]+12*(Math.floor(s/7)+1)+(+a||0);
+const pcOf=e=>NM[e.s%7]+AS(e.a);
+// 한 음표 = {s, a, d, t?, ch?}  a: +1 ♯ / -1 ♭ / 0,  ch: 같은 길이로 덧댄 화음 음들 [{s,a}]
+const ps=e=>e.s==null?[]:[{s:e.s,a:e.a|0},...(e.ch||[]).map(q=>({s:q.s,a:q.a|0}))];
+const setP=(n,P)=>{n.s=P[0].s;n.a=P[0].a;if(P.length>1)n.ch=P.slice(1);else delete n.ch};
+const pq=x=>{const m=x.match(/^([a-g])(#|b)?(\d)$/);return{s:+m[3]*7+NM.indexOf(m[1]),a:m[2]==="#"?1:m[2]==="b"?-1:0}};
+const toEv=str=>str.split(" ").map(t=>{const[p,d]=t.split(":");const x=d==="4/3"?{d:4/3,t:true}:{d:+d};if(p==="r")return{s:null,...x};const a=p.split("+").map(pq),r={...a[0],...x};if(a.length>1)r.ch=a.slice(1);return r});
+const toStr=ev=>ev.map(e=>(e.s==null?"r":ps(e).map(q=>NM[q.s%7]+AS(q.a)+Math.floor(q.s/7)).join("+"))+":"+(e.t?"4/3":e.d)).join(" ");
+const MAX=11; // 한 자리에 저장할 수 있는 최대 마디 수 (주사위 합 2~12 = 11가지)
+// 반음 이동 결과의 이름: ♭ 조에서는 ♭으로, 나머지는 ♯으로
+const spell=m=>{const pc=((m%12)+12)%12,o=Math.floor(m/12)-1;let i=SEMI.indexOf(pc),a=0;if(i<0){if(KS.a<0){i=SEMI.indexOf(pc+1);a=-1}else{i=SEMI.indexOf(pc-1);a=1}}return{s:o*7+i,a}};
+const fmt3=n=>{const w=Math.floor(n/3),r=n%3;return r?(w?w:"")+(r===1?"⅓":"⅔"):String(w)};
+let KS=opts.ks?opts.ks():{l:[],a:1}; // 조표: l=붙는 음 이름들, a=+1(♯ 조) / -1(♭ 조)
+const sig=s=>KS.l.includes(NM[s%7])?KS.a:0;
+// accM: 켜 둔 임시표 버튼 (1 ♯, -1 ♭, 0 ♮, null 꺼짐 → 조표대로)
+// Shift+클릭: 조표에 있는 음은 ♮, 없는 음은 조표 방향(♯ 또는 ♭)
+const accFor=(s,shift)=>{if(accM!=null)return accM;const d=sig(s);return shift?(d?0:KS.a):d};
+
+let pos=0,work=[],dsel=2,trip=false,sel=null,accM=null,chosen=null,rhy=null,rhyI=-1,editIdx=-1,chord=false,editM=false;
+// sel = {i: 몇 번째 음표, k: 그 음표(화음) 안의 몇 번째 음}
+const RHY=[{p:[2,2,2],n:"8분 ×3"},{p:[1,1,1,1,1,1],n:"16분 ×6"},{p:[3,1,1,1],n:"점8분 + 16분 ×3"},{p:[3,1,2],n:"점8분 + 16분 + 8분"},{p:[2,1,1,2],n:"8분 + 16분 ×2 + 8분"},{p:[1,1,2,2],n:"16분 ×2 + 8분 ×2"},{p:[2,2,1,1],n:"8분 ×2 + 16분 ×2"},{p:[1,1,1,1,2],n:"16분 ×4 + 8분"},{p:[4,2],n:"4분 + 8분"},{p:[2,4],n:"8분 + 4분"},{p:["t","t","t",2],n:"셋잇단 + 8분"},{p:[6],n:"점4분"}];
+const tokOf=e=>e.t?"t":e.d,durOf=x=>x==="t"?4/3:x;
+let bank=opts.load();
+const save=()=>opts.store(bank);
+
+/* ===== 오선지 (높은음자리표 한 단) ===== */
+const sharpG=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke-width="1"><line x1="-1.8" x2="-1.8" y1="-6.5" y2="5.5"/><line x1="1.8" x2="1.8" y1="-5.5" y2="6.5"/><line x1="-4" x2="4" y1="-1.2" y2="-3.2" stroke-width="2"/><line x1="-4" x2="4" y1="3.2" y2="1.2" stroke-width="2"/></g>`;
+const natG=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" stroke-width="1.1"><line x1="-2.2" x2="-2.2" y1="-7" y2="3.5"/><line x1="2.2" x2="2.2" y1="-3.5" y2="7"/><line x1="-2.2" x2="2.2" y1="-.6" y2="-2.2" stroke-width="2"/><line x1="-2.2" x2="2.2" y1="3.6" y2="2" stroke-width="2"/></g>`;
+const KSS={f:38,c:35,g:39,d:36,a:33,e:37,b:34},KFS={b:34,e:37,a:33,d:36,g:32,c:35,f:31}; // 조표 ♯/♭ 자리 (높은음자리표)
+const flatG=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><line x1="-2.5" x2="-2.5" y1="-12" y2="4" stroke-width="1.1"/><path d="M-2.5 4C1.5 2.4 4.6 -.2 3.6 -2.3C2.6 -4.2 -.6 -3 -2.5 -.6" fill="none" stroke-width="1.7"/></g>`;
+const accG=(a,x,y,k)=>a>0?sharpG(x,y,k):a<0?flatG(x,y,k):natG(x,y,k);
+function geo(w,o){o=o||{};const sp=8,bot=72,L=(o.clef?(o.ts?54:38)+KS.l.length*9:8);return{sp,bot,L,R:w-4,X:t=>L+20+t*(w-L-38)/6,Y:s=>bot-(s-30)*sp/2}}
+function staff(evs,w,o){o=o||{};const{sp,bot,L,R,X,Y}=geo(w,o),x0=o.clef?4:L,kOn=!o.bare;
+ let g=`<svg viewBox="${o.vb||`0 -10 ${w} 114`}" xmlns="http://www.w3.org/2000/svg" fill="currentColor" stroke="currentColor"><g fill="none" stroke-width=".9">`;
+ if(!o.bare){for(let i=0;i<5;i++)g+=`<line x1="${x0}" x2="${R}" y1="${bot-i*sp}" y2="${bot-i*sp}"/>`;
+ g+=`<line x1="${x0}" x2="${x0}" y1="${bot-32}" y2="${bot}"/><line x1="${R}" x2="${R}" y1="${bot-32}" y2="${bot}"/>`}
+ if(o.grid)for(let t=0;t<=6;t++)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${bot-44}" y2="${bot+12}" stroke-opacity=".22" stroke-dasharray="2 3"/>`;
+ g+="</g>";
+ if(o.clef){g+=clefPath("g",6,bot-sp,sp);KS.l.forEach((l,j)=>{g+=KS.a>0?sharpG(34+j*9,Y(KSS[l]),1.1):flatG(34+j*9,Y(KFS[l]),1.1)})}
+ if(o.ts)g+=`<g stroke="none" font-family="Georgia,serif" font-weight="700" font-size="17" text-anchor="middle"><text x="${L-6}" y="${bot-18}">3</text><text x="${L-6}" y="${bot-2}">8</text></g>`;
+ let t=0;const ev=evs.map((e,i)=>{const r={...e,x:X(t),i,P:ps(e).map((q,k)=>({...q,k}))};if(r.P.length){const ss=r.P.map(q=>q.s);r.lo=Math.min(...ss);r.hi=Math.max(...ss);r.avg=ss.reduce((a,b)=>a+b,0)/ss.length}t+=e.d;return r});
+ const grp=[];let cur=[];
+ for(const e of ev){if(e.P.length&&e.d<=3){if(cur.length&&!!cur[0].t!==!!e.t){grp.push(cur);cur=[]}cur.push(e)}else{if(cur.length)grp.push(cur);cur=[]}}
+ if(cur.length)grp.push(cur);
+ const dir=a=>a.reduce((s,e)=>s+e.avg-30,0)/a.length<4?1:-1,sx=(e,d)=>d>0?e.x+4.2:e.x-4.2,done=new Set();
+ for(const q of grp)if(q.length>1){const d=dir(q);q.forEach(e=>e.dir=d)}
+ const fd=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="1.9" stroke="none"/><path d="M${cx} ${cy}Q${cx+4} ${cy} ${cx+6.5} ${cy-3}" fill="none" stroke-width="1.3"/>`;
+ const accSt={}; // 한 마디 안에서 임시표는 계속 유효 (같은 자리 음이 다시 나오면 기호 생략, 바뀌면 ♯/♮)
+ for(const e of ev){const x=e.x;
+  if(!e.P.length){const yc=bot-16;
+   if(e.d>=4){g+=`<path d="M${x-2} ${yc-9}L${x+3} ${yc-3}L${x-2} ${yc+2}Q${x+4} ${yc+3} ${x} ${yc+9}" fill="none" stroke-width="2.2" stroke-linejoin="round"/>`}
+   else{g+=fd(x-3,yc-3)+(e.d==1?fd(x-5,yc+3):"")+`<line x1="${x+3.5}" y1="${yc-6}" x2="${x-(e.d==1?3:1)}" y2="${yc+(e.d==1?11:8)}" stroke-width="1.5"/>`}
+   if(e.d==3||e.d==6)g+=`<circle cx="${x+8}" cy="${yc-2}" r="1.4" stroke="none"/>`;continue}
+  const d=e.dir||(e.dir=dir([e])),ord=e.P.slice().sort((a,b)=>d>0?a.s-b.s:b.s-a.s);
+  // 2도(바로 옆 음)끼리는 음표 머리가 겹치지 않게 기둥 반대편으로 비켜 그림
+  let pf=false;ord.forEach((q,k)=>{q.f=k>0&&Math.abs(q.s-ord[k-1].s)===1&&!pf;pf=q.f});
+  const fl=ord.some(q=>q.f),FX=d>0?8.4:-8.4;
+  const la=x-8+(fl&&d<0?FX:0),lb=x+8+(fl&&d>0?FX:0);
+  if(e.lo<30)for(let l=-2;l>=e.lo-30;l-=2)g+=`<line x1="${la}" x2="${lb}" y1="${Y(30+l)}" y2="${Y(30+l)}" stroke-width=".9"/>`;
+  if(e.hi>38)for(let l=10;l<=e.hi-30;l+=2)g+=`<line x1="${la}" x2="${lb}" y1="${Y(30+l)}" y2="${Y(30+l)}" stroke-width=".9"/>`;
+  const shp=[];
+  // 음 수정으로 고른 음: 음표 머리들보다 먼저(뒤에) 동그라미를 그림
+  for(const q of ord)if(o.selP&&o.selP.i===e.i&&o.selP.k===q.k)g+=`<circle cx="${x+(q.f?FX:0)}" cy="${Y(q.s)}" r="7.5" fill="var(--hl)" stroke="var(--edc)" stroke-width="2"/>`;
+  for(const q of ord.slice().sort((a,b)=>b.s-a.s)){const hx=x+(q.f?FX:0),y=Y(q.s),dd=q.s-30;
+   g+=`<ellipse cx="${hx}" cy="${y}" rx="4.8" ry="3.5" transform="rotate(-20 ${hx} ${y})" stroke="none"/>`;
+   const now=q.s in accSt?accSt[q.s]:(kOn?sig(q.s):0);
+   if(q.a!==now){accSt[q.s]=q.a;let c=0;while(shp.some(z=>z.c===c&&Math.abs(z.s-q.s)<6))c++;shp.push({s:q.s,c});const ax=x-14-c*10+(fl&&d<0?FX:0);g+=accG(q.a,ax,y,1.2)}
+   if(e.d==3||e.d==6)g+=`<circle cx="${x+9+(fl&&d>0?FX:0)}" cy="${dd%2?y:y-4}" r="1.5" stroke="none"/>`}}
+ const s0=(e,d)=>d>0?Y(e.lo):Y(e.hi);
+ for(const q of grp){if(q.length<2)continue;const d=q[0].dir,by=d>0?Math.min(...q.map(e=>Y(e.hi)))-28:Math.max(...q.map(e=>Y(e.lo)))+28;
+  q.forEach((e,i)=>{done.add(e);g+=`<line x1="${sx(e,d)}" x2="${sx(e,d)}" y1="${s0(e,d)}" y2="${by}" stroke-width="1.1"/>`;
+   if(e.d==1){const nb=q[i+1]&&q[i+1].d==1,pb=q[i-1]&&q[i-1].d==1;
+    if(nb)g+=`<line x1="${sx(e,d)}" x2="${sx(q[i+1],d)}" y1="${by+5*d}" y2="${by+5*d}" stroke-width="2.6"/>`;
+    else if(!pb)g+=`<line x1="${sx(e,d)}" x2="${sx(e,d)+(q[i+1]?7:-7)}" y1="${by+5*d}" y2="${by+5*d}" stroke-width="2.6"/>`}});
+  g+=`<line x1="${sx(q[0],d)}" x2="${sx(q[q.length-1],d)}" y1="${by}" y2="${by}" stroke-width="3.2"/>`}
+ for(const e of ev){if(!e.P.length||done.has(e))continue;const d=e.dir,tip=d>0?Y(e.hi)-28:Y(e.lo)+28;
+  g+=`<line x1="${sx(e,d)}" x2="${sx(e,d)}" y1="${s0(e,d)}" y2="${tip}" stroke-width="1.1"/>`;
+  if(e.d<=3)g+=`<path d="M${sx(e,d)} ${tip}q8 ${d>0?7:-7} 5 ${d>0?18:-18}" fill="none" stroke-width="1.5"/>`}
+ const tr=ev.filter(e=>e.t);
+ if(tr.length){const ns=tr.filter(e=>e.P.length),d=ns.length?ns[0].dir:1,x1=tr[0].x-5,x2=tr[tr.length-1].x+5,xm=(x1+x2)/2;
+  const yb=ns.length?(d>0?Math.min(...ns.map(e=>Y(e.hi)))-37:Math.max(...ns.map(e=>Y(e.lo)))+37):bot-sp*4-6,tk=d>0?4:-4;
+  if(tr.length>1)g+=`<path d="M${x1} ${yb+tk}V${yb}H${xm-7}M${xm+7} ${yb}H${x2}V${yb+tk}" fill="none" stroke-width="1"/>`;
+  g+=`<text x="${xm}" y="${yb+4}" font-size="12" font-style="italic" font-weight="700" text-anchor="middle" stroke="none" font-family="Georgia,serif">3</text>`}
+ return g+"</svg>"}
+
+/* ===== 소리 (공용 오디오 엔진 AE 사용) ===== */
+const S=0.15;
+const clearPc=()=>document.querySelectorAll(".pc.play").forEach(x=>x.classList.remove("play"));
+function stopAll(){AE.stop();clearPc()}
+// items: [{mel, harm(화성 객체), el}]  (왼손 반주는 화성에 맞춰 자동으로 연주)
+function playList(items){const ev=[],cues=[];let t=0;
+ for(const it of items){const h=it.harm;
+  let x=t;for(const e of it.mel){const P=ps(e);P.forEach(q=>ev.push({t:x,m:midi(q.s,q.a),d:e.d*S,v:P.length>1?.2/Math.sqrt(P.length):.17}));x+=e.d*S}
+  ev.push({t,m:h.root,d:2*S,v:.12});for(const k of[2,4])h.ch.forEach(m=>ev.push({t:t+k*S,m,d:2*S,v:.07}));
+  if(it.el){const el=it.el;cues.push({t,fn:()=>{clearPc();el.classList.add("play")}})}
+  t+=6*S}
+ AE.play(ev,{cues,end:t,onStop:clearPc})}
+function pv(m){AE.play([{t:0,m,d:.5,v:.2}],{lead:.02})}
+function pvc(n){const P=ps(n);AE.play(P.map(q=>({t:0,m:midi(q.s,q.a),d:.6,v:.2/Math.sqrt(P.length)})),{lead:.02})}
+
+/* ===== 화면 ===== */
+const chip=(p,o)=>`<span class="chip${o?" opt":""}">${PC[p]} (${p[0].toUpperCase()}${SYM(accOfName(p))})</span>`;
+function renderTabs(){let h="";for(let i=0;i<16;i++)h+=`<button class="ghost${i===pos?" sel":""}${bank[i].length?" done":""}" data-i="${i}">마디 ${i+1}${opts.tabTag?` <small class="rn">${opts.tabTag(i)}</small>`:""}<b class="${bank[i].length?"":"zero"}">${bank[i].length}/${MAX}</b></button>`;
+ $("tabs").innerHTML=h;$("prog").textContent=`(완성 ${bank.filter(b=>b.length).length}/16 · 총 ${bank.reduce((a,b)=>a+b.length,0)}개)`;
+ $("mk").disabled=bank.some(b=>!b.length);
+ // 곡을 만든 뒤 마디가 바뀌었으면 그 곡은 무효 → 다시 굴려야 함
+ if(chosen&&chosen.some((c,i)=>bank[i][c.idx]!==c.s)){chosen=null;$("piece").innerHTML="";$("pp").disabled=true;const ub=$("upBox");if(ub)ub.hidden=true}}
+function renderHint(){const h=harmAt(pos),nt=opts.note?opts.note(pos):"";
+ $("hint").innerHTML=`<b>마디 ${pos+1}</b>${h.rn?` · 화음 <b>${h.rn}</b> (${h.name})`:""} · 중심 음 ${h.req.map(p=>chip(p)).join("")}`+(h.opt.length?` <span class="part">+ ${h.opt.map(p=>chip(p,1)).join("")}(지나가는 음)</span>`:"")+(nt?` <span class="part">· ${nt}</span>`:"")+(opts.hintExtra?opts.hintExtra(pos):"")}
+function check(){const h=harmAt(pos),tot=Math.round(work.reduce((a,e)=>a+e.d,0)*3)/3,ns=work.filter(e=>e.s!=null),pcs=new Set(ns.flatMap(e=>ps(e).map(pcOf))),m=[];let ok=true;
+ if(tot<6)ok=false;if(!work.length)m.push(`<span class="tip">👆 오선을 클릭해 음을 놓으세요</span>`);
+ if(tripOpen())m.push(`<span class="tip">💡 셋잇단 ${3-tripOpen()}개 더</span>`);
+ if(tot>=6&&!ns.length){ok=false;m.push(`<span class="bad">쉼표만으로는 저장할 수 없어요.</span>`)}
+ const miss=h.req.filter(x=>!pcs.has(x));if(ns.length&&miss.length)m.push(`<span class="tip">💡 안 쓴 중심 음: ${miss.map(x=>PC[x]).join(", ")}</span>`)
+ if(pos===15){const l=ns[ns.length-1],tn=tonic();if(!l||!ps(l).some(q=>pcOf(q)===tn)){ok=false;m.push(`<span class="bad">마지막 음은 ${PC[tn]}(으뜸음)!</span>`)}}
+ if(work[0]&&(work[0].s==null||!h.req.includes(pcOf(work[0]))))m.push(`<span class="tip">💡 첫 음은 중심 음이 잘 어울려요</span>`);
+ const non=ns.reduce((a,e)=>{const P=ps(e);return a+e.d*P.filter(q=>!h.req.includes(pcOf(q))).length/P.length},0),snd=ns.reduce((a,e)=>a+e.d,0);
+ if(snd&&non/snd>.5)m.push(`<span class="tip">💡 중심 음이 아닌 음은 짧게</span>`);
+ if(ok)m.unshift(`<span class="ok">✔ 다 채웠어요! 들어보고 💾 저장!</span>`);
+ return{ok,tot,html:m.join("<br>")}}
+const selName=()=>{if(!sel)return"";const q=ps(work[sel.i]||{})[sel.k];return q?KO[q.s%7]+SYM(q.a):""};
+function renderWork(){if(sel&&!(work[sel.i]&&ps(work[sel.i])[sel.k]))sel=null;const c=check();
+ rhySync();let svg=staff(work,WVB,{clef:1,ts:1,grid:1,selP:sel});const cx=G.X(c.tot);
+ let fut="";if(rhy){let t=0;rhy.forEach((x,k)=>{if(k>=work.length)fut+=`<ellipse cx="${G.X(t)}" cy="${G.Y(34)}" rx="4.8" ry="3.5" transform="rotate(-20 ${G.X(t)} ${G.Y(34)})" fill="none" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="2 1.5" opacity=".55"/>`;t+=durOf(x)})}
+ svg=svg.replace(/<\/svg>$/,`${editM?"":`<line x1="${cx}" x2="${cx}" y1="${G.bot-50}" y2="${G.bot+18}" stroke="#3b82f6" stroke-width="1.6" opacity=".85"/>`}${fut}<g id="${P}gh" fill="var(--acc)" stroke="var(--acc)" opacity=".55"></g></svg>`);
+ $("work").innerHTML=svg;
+ const mode=chord?`<br><span class="tip">🎶 화음 쌓기 ON: 가까운 음표에 음이 쌓여요 (다시 누르면 빠짐)</span>`:editM&&!sel?`<br><span class="tip">✏️ 고칠 음을 클릭하세요</span>`:"";
+ $("msg").innerHTML=`남은 칸: ${fmt3(Math.round((6-c.tot)*3))} / 6<br>`+c.html+mode;const full=Math.abs(c.tot-6)<EPS,canSave=c.ok&&(editIdx>=0||bank[pos].length<MAX);$("saveBtn").hidden=!full;$("saveBtn").disabled=!canSave;$("saveKey").hidden=!(full&&canSave);$("saveBtn").textContent=editIdx>=0?"💾 고친 마디 저장!":"💾 저장!";if(full)$("stamp").hidden=true;if(full&&c.ok&&!canSave)$("msg").innerHTML+=`<br><span class="bad">이 자리는 꽉 찼어요 (${MAX}개)</span>`;
+ $("rhy").querySelectorAll("button").forEach(b=>b.classList.toggle("sel",+b.dataset.r===rhyI));
+ const AT=opts.acc3?[["acS",accM===1],["acF",accM===-1],["acN",accM===0]]:[["shTog",accM===1]];
+ for(const[id,on]of[...AT,["chTog",chord],["edTog",editM]]){$(id).classList.toggle("sel",on);$(id).querySelector("i").textContent=on?"ON":"OFF"}
+ $("work").classList.toggle("m-sh",accM!=null);$("work").classList.toggle("m-ch",chord);$("work").classList.toggle("m-ed",editM);
+ $("edBox").hidden=!(editM||sel);["edUp","edDn","edDel"].forEach(id=>$(id).disabled=!sel);$("edName").textContent=sel?`${selName()} 선택`:"";
+ $("rhyNow").textContent=rhy?`· ${RHY[rhyI].n}`:"";
+ $("durs").querySelectorAll("button").forEach(b=>b.classList.toggle("sel",b.dataset.d===(trip?"t":String(dsel))))}
+function renderVars(){$("cnt").textContent=`(${bank[pos].length}/${MAX})`;
+ $("vars").innerHTML=bank[pos].map((s,i)=>`<div class="v${i===editIdx?" editing":""}">${i===editIdx?`<span class="tag">✏️ 위에서 고치는 중</span>`:""}${staff(toEv(s),240,{clef:1})}<div class="row"><button class="ghost" data-a="p" data-i="${i}">▶</button><button class="ghost" data-a="e" data-i="${i}">고치기</button><button class="ghost" data-a="d" data-i="${i}">삭제</button></div></div>`).join("")||`<span class="part">아직 저장한 마디가 없어요.</span>`}
+function renderAll(){renderTabs();renderHint();renderWork();renderVars()}
+const EPS=1e-6;
+const tot3=()=>Math.round(work.reduce((a,x)=>a+x.d,0)*3)/3;
+function tripOpen(){let n=0;for(let i=work.length-1;i>=0&&work[i].t;i--)n++;return n%3}
+function add(e){const cur=tot3(),rem=6-cur,open=tripOpen(),say=h=>{$("msg").innerHTML=`<span class="bad">${h}</span>`;return false};
+ if(open&&!e.t)return say(`셋잇단은 3개가 한 묶음! ${3-open}개 더 넣어요.`);
+ if(e.t){if(!open){if(Math.abs(cur-Math.round(cur))>EPS||Math.round(cur)%2)return say("셋잇단은 1칸째나 3칸째에서만 시작해요.");if(rem<4-EPS)return say("셋잇단은 4칸이 필요해요.")}}
+ else if(e.d>rem+EPS)return say(`남은 칸(${fmt3(Math.round(rem*3))})보다 길어요.`);
+ work.push(e);renderWork();return true}
+function trySave(){const c=check();if(c.tot<6||!c.ok)return;
+ const s=toStr(work);
+ if(bank[pos].some((x,i)=>x===s&&i!==editIdx)){$("msg").innerHTML+=`<br><span class="bad">이미 저장한 마디와 똑같아요.</span>`;return}
+ if(editIdx<0&&bank[pos].length>=MAX){$("msg").innerHTML+=`<br><span class="bad">최대 ${MAX}개까지예요.</span>`;return}
+ let k;if(editIdx>=0){k=editIdx;bank[pos][k]=s}else{bank[pos].push(s);k=bank[pos].length-1}
+ const edited=editIdx>=0;editIdx=-1;save();work=[];sel=null;renderAll();
+ const card=$("vars").children[k];if(card)card.classList.add("new");
+ const st=$("stamp");st.textContent=edited?`✏️ ${k+1}번째 작품 고쳐서 저장 완료!`:`✅ 저장 완료! (${bank[pos].length}/${MAX})`;st.hidden=false;
+ clearTimeout(trySave.tm);trySave.tm=setTimeout(()=>{st.hidden=true},3500);
+ $("msg").innerHTML=`<span class="ok">${edited?"✏️ 고쳐서 저장했어요!":"✅ 저장했어요! 다른 마디도 만들어 보세요."}</span>`}
+// 리듬 틀: 지금 넣은 음이 틀과 맞으면 다음 음표 길이를 자동으로 맞춤, 어긋나면 틀을 끔
+function rhySync(){if(!rhy)return;
+ for(let k=0;k<work.length;k++)if(k>=rhy.length||tokOf(work[k])!==rhy[k]){rhy=null;rhyI=-1;return}
+ const nx=rhy[work.length];if(nx!=null){trip=nx==="t";dsel=durOf(nx)}}
+function applyRhy(i){
+ if(rhyI===i){rhy=null;rhyI=-1;renderWork();return}
+ const p=RHY[i].p;rhy=p;rhyI=i;sel=null;let note="";
+ if(work.length&&!work.every((e,k)=>k<p.length&&tokOf(e)===p[k])){
+  const drop=Math.max(0,work.length-p.length);
+  work=work.slice(0,p.length).map((e,k)=>{const r={s:e.s,a:e.a,d:durOf(p[k])};if(e.ch)r.ch=e.ch.map(q=>({...q}));if(p[k]==="t")r.t=true;return r});
+  note=`<br><span class="tip">🎵 「${RHY[i].n}」 리듬을 입혔어요${drop?` (뒤쪽 ${drop}음 빠짐)`:""}</span>`}
+ renderWork();if(note)$("msg").innerHTML+=note;
+ // 리듬 미리 듣기: 우드블록 '딱딱' 소리 (첫 박은 킥 드럼과 함께 강하게)
+ const ev=[];let t=0;p.forEach((x,k)=>{ev.push({t:t*S,k:k?2:1,d:.1,v:k?.32:.5});t+=durOf(x)});AE.play(ev,{end:6*S})}
+
+// 초기 UI 구성
+$("durs").innerHTML=`<span class="rowlbl">① 음표 길이</span>`+DUR.map(([d,l])=>`<button class="ghost dbtn" data-d="${d}" title="${l}">${noteIcon(d==="t"?"t":+d)}<span>${l}</span></button>`).join("");
+// 심화: 임시표 버튼 세 개 (♯ 올림 · ♭ 내림 · ♮ 제자리) — 하나만 켜짐
+if(opts.acc3){const tb=(id,ic,lb,ti)=>`<button class="tog" id="${P}${id}" style="--tc:var(--shc)" title="${ti}"><span class="ic">${ic}</span>${lb}<i>OFF</i></button>`;
+ $("shTog").outerHTML=tb("acS","♯","올림","켜 두면 놓는 음마다 ♯이 붙어요")+tb("acF","♭","내림","켜 두면 놓는 음마다 ♭이 붙어요")+tb("acN","♮","제자리","켜 두면 놓는 음마다 ♮이 붙어요 (조표의 ♯·♭을 없앰)");
+ [["acS",1],["acF",-1],["acN",0]].forEach(([id,v])=>{$(id).onclick=()=>{accM=accM===v?null:v;renderWork()}})}
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;pos=+b.dataset.i;work=[];sel=null;accM=null;chord=false;editM=false;editIdx=-1;$("stamp").hidden=true;stopAll();renderAll()};
+$("rhy").innerHTML=RHY.map((r,i)=>`<button class="ghost rbtn" data-r="${i}" title="${r.n}">${staff(r.p.map(x=>x==="t"?{s:33,d:4/3,t:true}:{s:33,d:x}),120,{bare:1,vb:"18 16 86 50"})}<span>${r.n}</span></button>`).join("");
+$("rhy").onclick=e=>{const b=e.target.closest("button");if(b)applyRhy(+b.dataset.r)};
+$("durs").onclick=e=>{const b=e.target.closest("button");if(b){rhy=null;rhyI=-1;const v=b.dataset.d;trip=v==="t";dsel=trip?4/3:+v;renderWork()}};
+function mkEv(s,a){const e={s,a,d:dsel};if(trip)e.t=true;return e}
+// 화음 쌓을 대상: px 근처에서 가장 가까운 음표
+function chordTarget(px){let b=null,bd=1e9,t=0;work.forEach((n,i)=>{const x=G.X(t);if(n.s!=null){const d=Math.abs(x-px);if(d<bd){bd=d;b={i,x}}}t+=n.d});return b}
+function stack(i,s,a){const n=work[i],P=ps(n),k=P.findIndex(q=>q.s===s),say=h=>{$("msg").innerHTML+=`<br><span class="bad">${h}</span>`};
+ if(k>=0&&P[k].a===a){if(P.length===1)return say("음이 하나뿐이라 뺄 수 없어요.");P.splice(k,1)}
+ else if(k>=0)P[k].a=a;
+ else{if(P.length>=4)return say("한 음표에 4음까지예요.");P.push({s,a})}
+ setP(n,P);sel=null;renderWork();pvc(n)}
+function put(s,shift){const e=mkEv(s,accFor(s,shift));sel=null;if(add(e))pv(midi(s,e.a))}
+// ✏️ 음 수정: 고른 음 하나만 반음씩 올리고 내리기 (화음 속 음도 따로)
+function movePitch(dir){if(!sel)return;const n=work[sel.i],P=ps(n),q=P[sel.k];if(!q)return;
+ let m=midi(q.s,q.a);for(let k=0;k<6;k++){m+=dir;const c=spell(m);if(c.s<26||c.s>44)return;
+  if(!P.some((o,j)=>j!==sel.k&&o.s===c.s)){P[sel.k]=c;setP(n,P);pv(m);renderWork();return}}}
+function delPitch(){if(!sel)return;const n=work[sel.i],P=ps(n);
+ if(P.length<=1){const r={s:null,d:n.d};if(n.t)r.t=true;work[sel.i]=r}else{P.splice(sel.k,1);setP(n,P)}sel=null;renderWork()}
+if($("shTog"))$("shTog").onclick=()=>{accM=accM===1?null:1;renderWork()};
+$("chTog").onclick=()=>{chord=!chord;if(chord){editM=false;sel=null}renderWork()};
+$("edTog").onclick=()=>{editM=!editM;if(editM)chord=false;else sel=null;renderWork()};
+$("edUp").onclick=()=>movePitch(1);$("edDn").onclick=()=>movePitch(-1);$("edDel").onclick=delPitch;
+/* --- 보표 위를 직접 클릭해서 입력 (MuseScore 방식) --- */
+const WVB=460;let G=geo(WVB,{clef:1,ts:1});
+function svgPt(e){const sv=$("work").querySelector("svg");if(!sv)return null;const r=sv.getBoundingClientRect();return{x:(e.clientX-r.left)*WVB/r.width,y:(e.clientY-r.top)*114/r.height-10}}
+const sOf=y=>Math.max(26,Math.min(44,30+Math.round((G.bot-y)/(G.sp/2))));
+function hitPitch(p){let t=0,best=null,bd=1e9;work.forEach((n,i)=>{const x0=G.X(t);if(n.s!=null&&p.x>x0-14&&p.x<x0+18)ps(n).forEach((q,k)=>{const d=Math.abs(p.y-G.Y(q.s));if(d<6&&d<bd){bd=d;best={i,k}}});t+=n.d});return best}
+function ghost(p){const gh=$("gh");if(!gh)return;if(!p||editM){gh.innerHTML="";return}
+ const s=sOf(p.y),a=accFor(s,p.shift);let x=G.X(tot3()),lab="";
+ if(chord){const T=chordTarget(p.x);if(!T){gh.innerHTML="";return}x=T.x;lab=ps(work[T.i]).some(q=>q.s===s&&q.a===a)?"− ":"+ "}
+ const y=G.Y(s),dd=s-30;let h="";
+ if(dd<0)for(let l=-2;l>=dd;l-=2)h+=`<line x1="${x-8}" x2="${x+8}" y1="${G.Y(30+l)}" y2="${G.Y(30+l)}" stroke-width=".9"/>`;
+ if(dd>8)for(let l=10;l<=dd;l+=2)h+=`<line x1="${x-8}" x2="${x+8}" y1="${G.Y(30+l)}" y2="${G.Y(30+l)}" stroke-width=".9"/>`;
+ h+=`<ellipse cx="${x}" cy="${y}" rx="4.8" ry="3.5" transform="rotate(-20 ${x} ${y})" stroke="none"/>`+(a!==sig(s)?accG(a,x-14,y,1.2):"")+`<text x="${x+11}" y="${y+3.5}" font-size="11" font-weight="700" stroke="none">${lab}${KO[s%7]}${SYM(a)}</text>`;
+ gh.innerHTML=h}
+$("work").addEventListener("mousemove",e=>{const p=svgPt(e);ghost(p&&{...p,shift:e.shiftKey})});
+$("work").addEventListener("mouseleave",()=>ghost(null));
+$("work").addEventListener("click",e=>{const p=svgPt(e);if(!p)return;
+ if(chord){const T=chordTarget(p.x);if(!T){$("msg").innerHTML+=`<br><span class="bad">먼저 음표를 하나 넣어 주세요.</span>`;return}const s=sOf(p.y);stack(T.i,s,accFor(s,e.shiftKey));return}
+ const h=hitPitch(p);
+ if(h){sel=sel&&sel.i===h.i&&sel.k===h.k?null:h;if(sel){const q=ps(work[h.i])[h.k];pv(midi(q.s,q.a))}renderWork();return}
+ if(editM){sel=null;renderWork();return} // 음 수정 중에는 새 음을 넣지 않음
+ put(sOf(p.y),e.shiftKey)});
+const typing=()=>/INPUT|TEXTAREA|SUMMARY|SELECT/.test((document.activeElement||{}).tagName||"");
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||SEC.hidden||e.repeat||typing())return;
+ const b=$("saveBtn");if(!b.hidden&&!b.disabled){e.preventDefault();trySave()}});
+document.addEventListener("keydown",e=>{if(SEC.hidden||!sel||typing())return;
+ if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();movePitch(e.key==="ArrowUp"?1:-1)}
+ else if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();delPitch()}
+ else if(e.key==="Escape"){sel=null;renderWork()}});
+$("restBtn").onclick=()=>{const e={s:null,d:dsel};if(trip)e.t=true;sel=null;add(e)};
+$("undo").onclick=()=>{work.pop();renderWork()};
+$("clear").onclick=()=>{work=[];sel=null;renderWork()};
+$("hear").onclick=()=>{if(work.length)playList([{mel:work,harm:harmAt(pos)}])};
+$("hearHint").onclick=()=>{const h=harmAt(pos);let prev=57;
+ const ms=h.req.map(p=>{const pc=(SEMI[NM.indexOf(p[0])]+accOfName(p)+12)%12;let m=48+pc;while(m<=prev)m+=12;prev=m;return m});
+ const ev=ms.map((m,i)=>({t:i*.4,m,d:.6,v:.2}));ms.forEach(m=>ev.push({t:ms.length*.4+.2,m,d:1.4,v:.15}));AE.play(ev)};
+$("saveBtn").onclick=trySave;
+$("vars").onclick=e=>{const b=e.target.closest("button");if(!b)return;const i=+b.dataset.i,a=b.dataset.a;
+ if(a==="p")playList([{mel:toEv(bank[pos][i]),harm:harmAt(pos)}]);
+ if(a==="d"){bank[pos].splice(i,1);if(i===editIdx){editIdx=-1;work=[]}else if(i<editIdx)editIdx--;save();renderAll()}
+ if(a==="e"){sel=null;work=toEv(bank[pos][i]);editIdx=i;$("stamp").hidden=true;renderAll();$("work").scrollIntoView({behavior:"smooth",block:"center"});$("msg").innerHTML+=`<br><span class="tip">✏️ 고친 뒤 💾를 누르면 바뀌어요 (안 누르면 그대로)</span>`}};
+// 주사위로 내 곡 만들기
+let showUp=()=>{};
+$("mk").onclick=()=>{chosen=bank.map(b=>{const a=1+Math.random()*6|0,c=1+Math.random()*6|0,sum=a+c,idx=(sum-2)%b.length;return{sum,idx,s:b[idx]}});
+ $("piece").innerHTML=chosen.map((c,i)=>`<div class="pc" id="${P}pc${i}">${i+1} · 합 ${c.sum} → ${c.idx+1}번${staff(toEv(bank[i][c.idx]),240,{clef:1})}</div>`).join("");$("pp").disabled=false;showUp()};
+$("pp").onclick=()=>{if(!chosen)return;playList(chosen.map((c,i)=>({mel:toEv(bank[i][c.idx]),harm:harmAt(i),el:$("pc"+i)})));if(opts.onPlayed)opts.onPlayed()};
+$("st").onclick=stopAll;
+$("exp").onclick=()=>{const t=JSON.stringify(opts.exp?opts.exp(bank):bank);$("io").value=t;$("io").select();let ok=false;try{navigator.clipboard.writeText(t).then(()=>{$("ioMsg").textContent="복사했어요! 메모장 등에 보관하세요."},()=>{$("ioMsg").textContent="직접 복사(Ctrl+C)해 주세요."});ok=true}catch(e){}if(!ok)$("ioMsg").textContent="직접 복사(Ctrl+C)해 주세요."};
+const RE_T=/^(r|[a-g](#|b)?\d(\+[a-g](#|b)?\d){0,3}):([1-6]|4\/3)$/,valT=t=>t.split(":")[1]==="4/3"?4/3:+t.split(":")[1];
+const validBank=j=>Array.isArray(j)&&j.length===16&&j.every(a=>Array.isArray(a)&&a.length<=MAX&&a.every(s=>typeof s==="string"&&s.split(" ").every(t=>RE_T.test(t))&&Math.abs(s.split(" ").reduce((n,t)=>n+valT(t),0)-6)<1e-6&&s.split(" ").filter(t=>t.endsWith(":4/3")).length%3===0));
+$("imp").onclick=()=>{try{const j=JSON.parse($("io").value.trim());
+ const nb=opts.imp?opts.imp(j,validBank):(validBank(j)?j:null);if(!nb)throw 0;
+ bank=nb;save();work=[];sel=null;editIdx=-1;renderAll();if(bank.every(a=>a.length)){$("mk").click();$("ioMsg").textContent="불러왔어요!";$("piece").scrollIntoView({behavior:"smooth",block:"start"})}else{$("ioMsg").textContent="불러왔어요! (빈 자리: "+bank.map((a,i)=>a.length?"":i+1).filter(Boolean).join(", ")+"번)"}}catch(e){$("ioMsg").textContent="불러올 수 없어요. 텍스트 전체를 붙여 넣었는지 확인해 주세요."}};
+/* ===== 🌐 공개 갤러리 (Firebase Firestore, 컬렉션 "works") ===== */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+const FBV="10.12.2";
+// Firebase 연결은 기본·심화 화면이 함께 씀 (한 번만 초기화)
+const fb=()=>{const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.projectId)return Promise.reject(new Error("noconfig"));
+ if(!window.__fbP){const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
+  const pr=Promise.all([import(B+"firebase-app.js"),import(B+"firebase-firestore.js")]).then(([a,f])=>{const app=a.initializeApp(cfg);return{f,app,db:f.getFirestore(app)}});
+  window.__fbP=pr;pr.catch(()=>{if(window.__fbP===pr)window.__fbP=null})}
+ return window.__fbP};
+const fbErr=e=>e&&e.message==="noconfig"?"아직 공개 서버가 연결되지 않았어요.":/permission/i.test(String(e&&(e.code||e.message)))?"서버가 요청을 거절했어요.":"서버에 연결하지 못했어요. 인터넷을 확인해 주세요.";
+// 작품 올리기가 열려 있는지 (config/site 문서의 uploadOpen, 문서가 없으면 열림)
+const readOpen=async()=>{const{f,db}=await fb();const d=await f.getDoc(f.doc(db,"config","site"));return !d.exists()||d.data().uploadOpen===true};
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||"null")||d}catch(e){return d}},lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const withKS=(ks,fn)=>{const o=KS;KS=ks;try{return fn()}finally{KS=o}};
+if(opts.upload){
+// 올리기 (심화 곡은 조성·화성 진행도 함께 올림)
+showUp=()=>{$("upBox").hidden=!(chosen&&bank.every(a=>a.length));const on=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.projectId);
+ $("upBtn").disabled=!on;$("upMsg").textContent=on?"":"아직 공개 서버가 연결되지 않았어요.";
+ if(on&&!$("upBox").hidden)readOpen().then(o=>{if(!o){$("upBtn").disabled=true;$("upMsg").textContent="🔒 지금은 작품 올리기가 닫혀 있어요."}}).catch(()=>{})};
+$("upBtn").onclick=async()=>{const name=$("upName").value.trim(),title=$("upTitle").value.trim()||"제목 없음";
+ if(!chosen)return;if(!name){$("upMsg").textContent="이름(별명)을 적어 주세요.";$("upName").focus();return}
+ const extra=opts.uploadExtra?opts.uploadExtra():{};
+ const data=JSON.stringify(bank),pick=chosen.map(c=>c.idx),key=hash(data+"|"+pick.join(",")+"|"+JSON.stringify(extra)),sent=lsGet("mzcSent",[]);
+ if(sent.includes(key)){$("upMsg").textContent="이미 올린 곡이에요. 다시 굴리거나 마디를 바꿔 보세요.";return}
+ $("upBtn").disabled=true;$("upMsg").textContent="올리는 중…";
+ try{const{f,db}=await fb();await f.addDoc(f.collection(db,"works"),{name,title,data,pick,likes:0,createdAt:f.serverTimestamp(),...extra});
+  sent.push(key);lsSet("mzcSent",sent.slice(-50));$("upMsg").innerHTML=`🎉 올렸어요! <button class="ghost" data-go="gallery">보러 가기 →</button>`}
+ catch(e){$("upMsg").textContent=/permission/i.test(String(e&&(e.code||e.message)))?"🔒 지금은 작품 올리기가 닫혀 있거나, 서버가 요청을 거절했어요.":fbErr(e)}finally{$("upBtn").disabled=false}};
+}
+if(opts.gallery){
+// 목록
+let gOrder="createdAt",gLast=null,gDocs={},gCur=null,gBusy=false;const gLiked=lsGet("mzcLiked",[]);
+const T=()=>window.AdvTheory; // 심화 곡의 조표·화성 계산 (심화 화면 코드가 제공)
+const parseWork=(id,d)=>{try{const b=JSON.parse(d.data);if(!validBank(b)||b.some(a=>!a.length))return null;
+ let adv=null;if(d.key!=null){if(!T()||!T().valid(d.key,d.plan))return null;adv={key:d.key,plan:d.plan.slice()}}
+ const pick=b.map((a,i)=>{const k=Array.isArray(d.pick)?d.pick[i]:0;return Number.isInteger(k)&&k>=0&&k<a.length?k:0});
+ const t=d.createdAt&&d.createdAt.toDate?d.createdAt.toDate():null;
+ return{id,adv,name:String(d.name||"").slice(0,12),title:String(d.title||"제목 없음").slice(0,30),bank:b,orig:pick,pick:pick.slice(),likes:+d.likes||0,date:t?`${t.getFullYear()}.${t.getMonth()+1}.${t.getDate()}`:""}}catch(e){return null}};
+const ksW=w=>w.adv?T().ks(w.adv.key):{l:[],a:1};
+const harmW=(w,i)=>w.adv?T().harm(w.adv.key,w.adv.plan,i):harmAt(i);
+const staffW=(w,s)=>withKS(ksW(w),()=>staff(toEv(s),240,{clef:1}));
+const card=w=>`<div class="gwrap" data-w="${esc(w.id)}"><button class="gdel" data-del="${esc(w.id)}" title="이 작품 삭제 (관리자)">🗑</button><button class="gcard" data-id="${esc(w.id)}"><b>${esc(w.title)}</b><span>${esc(w.name)}</span>${w.adv?`<span class="kb">🎓 심화 · ${esc(T().name(w.adv.key))}</span>`:""}${staffW(w,w.bank[0][w.pick[0]])}<small>${w.date} · ❤️ <em>${w.likes}</em></small></button></div>`;
+const showList=()=>{$("gList").hidden=false;$("gView").hidden=true};
+const loadGallery=async more=>{if(gBusy)return;gBusy=true;showList();
+ if(!more){gLast=null;gDocs={};$("gItems").innerHTML=""}
+ $("gMsg").textContent="불러오는 중…";$("gMore").hidden=true;
+ try{const{f,db}=await fb(),c=[f.orderBy(gOrder,"desc"),f.limit(24)];if(more&&gLast)c.push(f.startAfter(gLast));
+  const snap=await f.getDocs(f.query(f.collection(db,"works"),...c));let h="";
+  snap.docs.forEach(d=>{const w=parseWork(d.id,d.data());if(w&&!gDocs[w.id]){gDocs[w.id]=w;h+=card(w)}});
+  $("gItems").insertAdjacentHTML("beforeend",h);if(snap.docs.length)gLast=snap.docs[snap.docs.length-1];$("gMore").hidden=snap.docs.length<24;
+  $("gMsg").textContent=Object.keys(gDocs).length?"":"아직 올라온 작품이 없어요."}
+ catch(e){$("gMsg").textContent=fbErr(e)}finally{gBusy=false}};
+window.loadGallery=()=>{loadGallery(false);watchAuth()};
+const setOrder=o=>{gOrder=o;$("gNew").classList.toggle("sel",o==="createdAt");$("gHot").classList.toggle("sel",o==="likes");loadGallery(false)};
+$("gNew").onclick=()=>setOrder("createdAt");$("gHot").onclick=()=>setOrder("likes");$("gRe").onclick=()=>loadGallery(false);$("gMore").onclick=()=>loadGallery(true);
+$("gItems").onclick=e=>{const d=e.target.closest(".gdel");if(d){delWork(d.dataset.del);return}const b=e.target.closest(".gcard");if(b)openWork(b.dataset.id)};
+// 작품 보기
+const renderPiece=()=>{const w=gCur;$("gPiece").innerHTML=w.pick.map((k,i)=>`<div class="pc" id="gp${i}">${i+1}${staffW(w,w.bank[i][k])}</div>`).join("");
+ $("gOrig").hidden=w.pick.every((k,i)=>k===w.orig[i])};
+const renderLike=()=>{const w=gCur,on=gLiked.includes(w.id);$("gLikes").textContent=w.likes;$("gLike").classList.toggle("sel",on);$("gLike").disabled=on};
+const openWork=id=>{const w=gDocs[id];if(!w)return;stopAll();gCur=w;w.pick=w.orig.slice();
+ $("gList").hidden=true;$("gView").hidden=false;$("gTitle").textContent=w.title;$("gBy").textContent=`${w.name}${w.date?" · "+w.date:""}${w.adv?" · 🎓 "+T().name(w.adv.key):""}`;$("gVMsg").textContent="";
+ renderPiece();renderLike();window.scrollTo(0,0)};
+$("gBack").onclick=()=>{stopAll();showList()};
+$("gPlay").onclick=()=>{const w=gCur;if(w)playList(w.pick.map((k,i)=>({mel:toEv(w.bank[i][k]),harm:harmW(w,i),el:$("gp"+i)})))};
+$("gStop").onclick=stopAll;
+$("gRoll").onclick=()=>{const w=gCur;if(!w)return;w.pick=w.bank.map(a=>((1+Math.random()*6|0)+(1+Math.random()*6|0)-2)%a.length);renderPiece();$("gPlay").click()};
+$("gOrig").onclick=()=>{const w=gCur;if(!w)return;w.pick=w.orig.slice();renderPiece();$("gPlay").click()};
+$("gLike").onclick=async()=>{const w=gCur;if(!w||gLiked.includes(w.id))return;$("gLike").disabled=true;
+ try{const{f,db}=await fb();await f.updateDoc(f.doc(db,"works",w.id),{likes:f.increment(1)});
+  w.likes++;gLiked.push(w.id);lsSet("mzcLiked",gLiked.slice(-500));renderLike();
+  const c=document.querySelector(`.gcard[data-id="${CSS.escape(w.id)}"] em`);if(c)c.textContent=w.likes}
+ catch(e){$("gLike").disabled=false;$("gVMsg").textContent=fbErr(e)}};
+
+/* ===== 🔑 선생님(관리자) 로그인 — ADMIN_EMAIL 구글 계정만 관리자 =====
+   관리자는 ① 작품 삭제 ② 작품 올리기 열기/닫기 를 할 수 있어요. (실제 권한은 Firestore 보안 규칙이 지킴) */
+let user=null,isAdm=false,authOn=false,upOpen=null;
+const ADM=()=>String(window.ADMIN_EMAIL||"").trim().toLowerCase();
+const authP=()=>fb().then(async x=>{if(!x.A){x.A=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth.js`);x.auth=x.A.getAuth(x.app)}return x});
+const watchAuth=()=>{if(authOn)return;authOn=true;renderAdmin();
+ authP().then(x=>x.A.onAuthStateChanged(x.auth,u=>{user=u;isAdm=!!(u&&ADM()&&String(u.email||"").toLowerCase()===ADM());if(isAdm)refreshOpen();renderAdmin()})).catch(()=>{authOn=false})};
+const refreshOpen=()=>readOpen().then(o=>{upOpen=o;renderAdmin()}).catch(()=>{});
+function renderAdmin(){document.body.classList.toggle("is-admin",isAdm);$("gDelV").hidden=!isAdm;
+ const el=$("gAdmin");if(!window.FIREBASE_CONFIG||!ADM()){el.innerHTML="";return}
+ if(!user){el.innerHTML=`<button class="ghost" id="admIn">🔑 선생님 로그인</button>`;return}
+ if(!isAdm){el.innerHTML=`<span class="part">${esc(user.email||"")} 은(는) 관리자 계정이 아니에요.</span><button class="ghost" id="admOut">로그아웃</button>`;return}
+ el.innerHTML=`<b>🔑 관리자</b><span class="part">${esc(user.email)}</span><span class="sepv"></span>`+
+  `<span>작품 올리기: <b class="${upOpen?"opn":"cls"}">${upOpen==null?"확인 중…":upOpen?"열림":"닫힘"}</b></span>`+
+  (upOpen==null?"":`<button id="admTog" class="${upOpen?"warn":""}">${upOpen?"🔒 올리기 닫기":"🔓 올리기 열기"}</button>`)+
+  `<button class="ghost" id="admOut">로그아웃</button><span id="admMsg" class="part"></span>`}
+$("gAdmin").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const say=t=>{const m=$("admMsg");if(m)m.textContent=t};
+ try{const x=await authP();
+  if(b.id==="admIn"){await x.A.signInWithPopup(x.auth,new x.A.GoogleAuthProvider())}
+  else if(b.id==="admOut"){await x.A.signOut(x.auth)}
+  else if(b.id==="admTog"){b.disabled=true;await x.f.setDoc(x.f.doc(x.db,"config","site"),{uploadOpen:!upOpen});upOpen=!upOpen;renderAdmin()}}
+ catch(err){if(b.id==="admIn"){$("gAdmin").insertAdjacentHTML("beforeend",`<span class="part bad">로그인하지 못했어요 (${esc(err&&err.code||"오류")})</span>`)}else{say(fbErr(err));b.disabled=false}}};
+async function delWork(id){const w=gDocs[id];if(!isAdm||!w)return;
+ if(!confirm(`「${w.title}」(${w.name}) 작품을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`))return;
+ try{const{f,db}=await fb();await f.deleteDoc(f.doc(db,"works",id));delete gDocs[id];
+  const c=document.querySelector(`.gwrap[data-w="${CSS.escape(id)}"]`);if(c)c.remove();
+  if(gCur&&gCur.id===id){stopAll();gCur=null;showList()}
+  $("gMsg").textContent="🗑 삭제했어요."}
+ catch(e){alert("삭제하지 못했어요: "+fbErr(e))}}
+$("gDelV").onclick=()=>{if(gCur)delWork(gCur.id)};
+}
+
+renderAll();
+return{renderAll,stop:stopAll,
+ setKS(a){KS=a;G=geo(WVB,{clef:1,ts:1})},
+ setBank(b){bank=b;work=[];sel=null;editIdx=-1;chosen=null;$("piece").innerHTML="";$("pp").disabled=true;stopAll();renderAll()}};
+};
+</script>
+<script>
+/* ===== ① 기본: 내가 직접 작곡해보기 (다장조, 정해진 화성) ===== */
+(function(){
+// 마디 자리별 화성 (학생에게는 이름 대신 필요한 음만 보여 줌)
+const H={I:{req:["c","e","g"],opt:[],root:48,ch:[52,55,60]},V:{req:["g","b","d"],opt:[],root:43,ch:[47,50,55]},D:{req:["d","f#","a"],opt:[],root:50,ch:[54,57,62]},D7:{req:["d","f#","a"],opt:["c"],root:50,ch:[54,57,60]},G7:{req:["g","b","d"],opt:["f"],root:43,ch:[47,50,53]}};
+const PLAN=["I","I","V","I","D","V","D7","V","D","V","I","V","I","I","G7","I"];
+const NOTE={0:"곡의 시작",7:"1부 끝 — 쉬어 가는 느낌",8:"2부 시작",15:"마지막 음은 꼭 도!"};
+const c=Composer("",{section:"compose",gallery:true,upload:true,
+ load:()=>{try{const j=JSON.parse(localStorage.getItem("mzc1")||"null");if(j&&j.length===16)return j}catch(e){}return Array.from({length:16},()=>[])},
+ store:b=>{try{localStorage.setItem("mzc1",JSON.stringify(b))}catch(e){}},
+ harm:i=>H[PLAN[i]],note:i=>NOTE[i]||"",
+ // 16마디를 다 만들고 곡을 재생하면 심화 버전이 열림
+ onPlayed:()=>{try{localStorage.setItem("mzcAdvOpen","1")}catch(e){}window.updAdvLock&&updAdvLock()}});
+window.stopCompose=c.stop;
+})();
+</script>
+<script>
+/* ===== ② 심화: 작곡해보기 심화 (조성 선택 + 마디마다 바뀌는 화성) ===== */
+(function(){
+const NM="cdefgab",SEMI=[0,2,4,5,7,9,11],KO=["도","레","미","파","솔","라","시"];
+// 단조는 화성단음계(이끈음 ♯). f:1 이면 ♭ 조
+const KEYS={C:{n:"다장조",l:"C",t:"c",pc:0,m:0,ks:0},G:{n:"사장조",l:"G",t:"g",pc:7,m:0,ks:1},D:{n:"라장조",l:"D",t:"d",pc:2,m:0,ks:2},A:{n:"가장조",l:"A",t:"a",pc:9,m:0,ks:3},Ab:{n:"내림가장조",l:"A♭",t:"ab",pc:8,m:0,ks:4,f:1},
+ Am:{n:"가단조",l:"a",t:"a",pc:9,m:1,ks:0},Em:{n:"마단조",l:"e",t:"e",pc:4,m:1,ks:1}};
+const SC=[[0,2,4,5,7,9,11],[0,2,3,5,7,8,11]];
+// 고를 수 있는 화음: [근음 음도(0=1도), 7음 포함 여부]
+const CH=[{I:[0],ii:[1],iii:[2],IV:[3],V:[4],V7:[4,1],vi:[5]},{i:[0],"ii°":[1],iv:[3],V:[4],V7:[4,1],VI:[5]}];
+const PRE=[[{n:"기본",p:["I","IV","V","I","vi","ii","V","V","I","vi","IV","V","I","IV","V7","I"]},
+            {n:"노래처럼",p:["I","V","vi","IV","I","V","IV","V","vi","IV","I","V","vi","ii","V7","I"]},
+            {n:"클래식",p:["I","I","IV","V","I","ii","V7","I","vi","iii","IV","I","IV","V","V7","I"]}],
+           [{n:"기본",p:["i","iv","V","i","VI","iv","V","V","i","VI","iv","V","i","iv","V7","i"]},
+            {n:"노래처럼",p:["i","VI","iv","V","i","VI","iv","V","i","VI","ii°","V","i","iv","V7","i"]},
+            {n:"클래식",p:["i","i","iv","V","i","ii°","V7","i","VI","iv","i","V","i","iv","V7","i"]}]];
+const tone=(K,d)=>{const li=(NM.indexOf(K.t[0])+d)%7,pc=(K.pc+SC[K.m][d%7])%12,df=((pc-SEMI[li])+12)%12,a=df===1?1:df===11?-1:0;return{n:NM[li]+(a>0?"#":a<0?"b":""),pc,L:NM[li].toUpperCase()+(a>0?"♯":a<0?"♭":"")}};
+const chordOf=(K,rn)=>{const[dg,sev]=CH[K.m][rn],ts=[0,2,4].map(x=>tone(K,dg+x)),s7=sev?tone(K,dg+6):null;
+ const third=(ts[1].pc-ts[0].pc+12)%12,fifth=(ts[2].pc-ts[0].pc+12)%12;
+ const name=ts[0].L+(s7?"7":fifth===6?"°":third===3?"m":"");
+ let root=36+ts[0].pc;if(root<40)root+=12;
+ const ch=[...ts,...(s7?[s7]:[])].map(q=>{let m=48+q.pc;if(m<52)m+=12;return m}).sort((a,b)=>a-b);
+ return{req:ts.map(q=>q.n),opt:s7?[s7.n]:[],root,ch,name}};
+const LS="mzcAdv1",emptyB=()=>Array.from({length:16},()=>[]);
+let st=(()=>{try{const j=JSON.parse(localStorage.getItem(LS)||"null");if(j&&KEYS[j.key]&&j.plans&&j.banks)return j}catch(e){}return{key:"C",plans:{},banks:{}}})();
+const K=()=>KEYS[st.key],persist=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+// 화성 진행은 미리 정해 둔 것 중에서만 고름 (예전에 바꿔 둔 진행이 있으면 기본으로 되돌림)
+const plan=()=>{let p=st.plans[st.key];if(!p||!PRE[K().m].some(x=>x.p.join()===p.join()))p=st.plans[st.key]=PRE[K().m][0].p.slice();return p};
+const bankOf=()=>st.banks[st.key]||(st.banks[st.key]=emptyB());
+const ksOf=Kx=>({l:(Kx.f?"beadgcf":"fcgdaeb").slice(0,Kx.ks).split(""),a:Kx.f?-1:1}),ksL=()=>ksOf(K());
+// 갤러리에서 심화 곡을 보여 줄 때 쓰는 계산 (조표, 화성, 조 이름)
+window.AdvTheory={ks:k=>ksOf(KEYS[k]),harm:(k,pl,i)=>chordOf(KEYS[k],pl[i]),name:k=>KEYS[k].n,
+ valid:(k,pl)=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(KEYS,k)&&Array.isArray(pl)&&pl.length===16&&pl.every(r=>typeof r==="string"&&Object.prototype.hasOwnProperty.call(CH[KEYS[k].m],r))};
+const tnName=t=>KO[NM.indexOf(t[0])]+(t[1]==="b"?"♭":"");
+const $=id=>document.getElementById("a_"+id);
+const api=Composer("a_",{section:"adv",
+ load:bankOf,store:b=>{st.banks[st.key]=b;persist()},
+ harm:i=>chordOf(K(),plan()[i]),ks:ksL,tonic:()=>K().t,
+ note:i=>i===15?`마지막 음은 꼭 ${tnName(K().t)}!`:i===7?"1부 끝":i===8?"2부 시작":"",
+ acc3:true,upload:true,uploadExtra:()=>({key:st.key,plan:plan().slice()}),
+ exp:b=>({key:st.key,plan:plan(),bank:b}),
+ imp:(j,valid)=>{if(!j||!KEYS[j.key]||!valid(j.bank)||!Array.isArray(j.plan)||j.plan.length!==16||!j.plan.every(r=>CH[KEYS[j.key].m][r]))return null;
+  st.key=j.key;st.plans[j.key]=j.plan.slice();persist();api.setKS(ksL());renderSetup();return j.bank}});
+const PD=["안정적으로","요즘 노래처럼","모차르트처럼"];
+function renderSetup(){
+ $("keys").innerHTML=Object.entries(KEYS).map(([k,v])=>`<button class="chb kbtn${k===st.key?" sel":""}" data-k="${k}">${v.n}<small>${v.l} · ${v.ks?(v.f?"♭":"♯")+v.ks+"개":"조표 없음"}</small></button>`).join("");
+ const cur=plan().join();$("pre").innerHTML=PRE[K().m].map((p,i)=>`<button class="chb${p.p.join()===cur?" sel":""}" data-p="${i}">${p.n}<small>${PD[i]}</small></button>`).join("")}
+$("keys").onclick=e=>{const b=e.target.closest("[data-k]");if(!b||b.dataset.k===st.key)return;st.key=b.dataset.k;persist();api.setKS(ksL());api.setBank(bankOf());renderSetup()};
+$("pre").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;st.plans[st.key]=PRE[K().m][+b.dataset.p].p.slice();persist();renderSetup();api.renderAll()};
+renderSetup();
+window.stopAdv=api.stop;
+})();
+</script>
+<script>(function(){
+ const secs=["home","game","compose","adv","gallery"];
+ const advOpen=()=>{try{return localStorage.getItem("mzcAdvOpen")==="1"}catch(e){return false}};
+ window.updAdvLock=()=>{const o=advOpen();document.getElementById("advCard").classList.toggle("locked",!o);document.getElementById("advLock").hidden=o};
+ function go(id){try{window.stopGame&&stopGame();window.stopCompose&&stopCompose();window.stopAdv&&stopAdv()}catch(e){}
+  secs.forEach(s=>document.getElementById(s).hidden=(s!==id));window.scrollTo(0,0);document.getElementById("pstat").hidden=(id==="home");
+  if(id!=="home"&&window.PianoSamples)PianoSamples.load();if(id==="gallery"&&window.loadGallery)loadGallery();if(id==="home")updAdvLock()}
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;
+  if(b.dataset.go==="adv"&&!advOpen()){const l=document.getElementById("advLock");l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake");return}
+  go(b.dataset.go)});
+ window.PianoSamples&&PianoSamples.on(st=>{document.getElementById("pstat").textContent={idle:"🎹 합성음",loading:"🎹 피아노 음원 불러오는 중…",ready:"🎹 피아노 음원",failed:"🎹 합성음"}[st]});
+ updAdvLock();
+ // 선생님용: 주소 끝에 #adv 를 붙여 열면 잠금과 상관없이 심화 화면이 바로 열려요
+ const h=(location.hash||"").replace("#","");go(secs.includes(h)?h:"home");
+})();</script>
+</body>
+</html>

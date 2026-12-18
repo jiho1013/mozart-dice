@@ -271,12 +271,11 @@ button.big:hover{background:var(--hl)}
 /* ===== 🌐 공개 갤러리(Firebase) 설정 =====
    Firebase 콘솔 → 프로젝트 설정 → 일반 → 내 앱(웹 앱)에 나오는 firebaseConfig 를
    아래 null 자리에 그대로 붙여 넣으세요. 예)
-   window.FIREBASE_CONFIG = {
+   null 이면 '작품 올리기'와 '친구들 작품 구경하기'가 꺼진 상태로 동작해요. */
+ window.FIREBASE_CONFIG = {
      apiKey: "AIzaSyBTdQmQl1hWOOSrf7JmjIg4eXOyNn9PCG8", authDomain: "mozart-dice-35504.firebaseapp.com", projectId: "mozart-dice-35504",
      storageBucket: "mozart-dice-35504.firebasestorage.app", messagingSenderId: "738629988606", appId: "1:738629988606:web:823ab85af131eb936335af"
    };
-   null 이면 '작품 올리기'와 '친구들 작품 구경하기'가 꺼진 상태로 동작해요. */
-window.FIREBASE_CONFIG = null;
 
 /* 🔑 관리자(선생님) 구글 계정 이메일 — 이 계정으로 로그인하면 작품 삭제·올리기 닫기를 할 수 있어요.
    Firestore 보안 규칙에 적은 이메일과 똑같이 (소문자로) 적어 주세요. 비워 두면 로그인 버튼이 안 보여요. */

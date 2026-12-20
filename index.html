@@ -280,6 +280,10 @@ button.big:hover{background:var(--hl)}
 /* 🔑 관리자(선생님) 구글 계정 이메일 — 이 계정으로 로그인하면 작품 삭제·올리기 닫기를 할 수 있어요.
    Firestore 보안 규칙에 적은 이메일과 똑같이 (소문자로) 적어 주세요. 비워 두면 로그인 버튼이 안 보여요. */
 window.ADMIN_EMAIL = "jihojaho1013@gmail.com";
+
+/* 🔢 「선생님 로그인」 버튼을 누르면 먼저 묻는 비밀번호 (1차 잠금). 비워 두면 바로 구글 로그인으로 넘어가요.
+   ※ 학생이 화면 코드를 열어 보면 보일 수 있어요. 진짜 보호는 구글 로그인 + 보안 규칙이 해요. */
+window.ADMIN_PIN = "1314";
 </script>
 <script>
 /* 음자리표: FreeSerif(GNU FreeFont, 글꼴 예외 조항에 따라 문서 포함 허용) 글리프 윤곽을 SVG 경로로 변환 */
@@ -858,7 +862,7 @@ $("gLike").onclick=async()=>{const w=gCur;if(!w||gLiked.includes(w.id))return;$(
 
 /* ===== 🔑 선생님(관리자) 로그인 — ADMIN_EMAIL 구글 계정만 관리자 =====
    관리자는 ① 작품 삭제 ② 작품 올리기 열기/닫기 를 할 수 있어요. (실제 권한은 Firestore 보안 규칙이 지킴) */
-let user=null,isAdm=false,authOn=false,upOpen=null;
+let user=null,isAdm=false,authOn=false,upOpen=null,pinAsk=false;
 const ADM=()=>String(window.ADMIN_EMAIL||"").trim().toLowerCase();
 const authP=()=>fb().then(async x=>{if(!x.A){x.A=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth.js`);x.auth=x.A.getAuth(x.app)}return x});
 const watchAuth=()=>{if(authOn)return;authOn=true;renderAdmin();
@@ -866,18 +870,24 @@ const watchAuth=()=>{if(authOn)return;authOn=true;renderAdmin();
 const refreshOpen=()=>readOpen().then(o=>{upOpen=o;renderAdmin()}).catch(()=>{});
 function renderAdmin(){document.body.classList.toggle("is-admin",isAdm);$("gDelV").hidden=!isAdm;
  const el=$("gAdmin");if(!window.FIREBASE_CONFIG||!ADM()){el.innerHTML="";return}
- if(!user){el.innerHTML=`<button class="ghost" id="admIn">🔑 선생님 로그인</button>`;return}
+ if(!user){el.innerHTML=pinAsk?`<span class="part">🔢 비밀번호</span><input id="admPin" type="password" inputmode="numeric" maxlength="12" size="6" autocomplete="off" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)"><button id="admGo">확인</button><button class="ghost" id="admCancel">취소</button><span id="admMsg" class="part bad"></span>`:`<button class="ghost" id="admIn">🔑 선생님 로그인</button>`;
+  if(pinAsk){const i=$("admPin");i.focus();i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("admGo").click()}}}return}
  if(!isAdm){el.innerHTML=`<span class="part">${esc(user.email||"")} 은(는) 관리자 계정이 아니에요.</span><button class="ghost" id="admOut">로그아웃</button>`;return}
  el.innerHTML=`<b>🔑 관리자</b><span class="part">${esc(user.email)}</span><span class="sepv"></span>`+
   `<span>작품 올리기: <b class="${upOpen?"opn":"cls"}">${upOpen==null?"확인 중…":upOpen?"열림":"닫힘"}</b></span>`+
   (upOpen==null?"":`<button id="admTog" class="${upOpen?"warn":""}">${upOpen?"🔒 올리기 닫기":"🔓 올리기 열기"}</button>`)+
   `<button class="ghost" id="admOut">로그아웃</button><span id="admMsg" class="part"></span>`}
 $("gAdmin").onclick=async e=>{const b=e.target.closest("button");if(!b)return;const say=t=>{const m=$("admMsg");if(m)m.textContent=t};
+ // 1차: 비밀번호 확인 → 2차: 구글 로그인
+ const PIN=String(window.ADMIN_PIN||"");
+ if(b.id==="admIn"&&PIN){pinAsk=true;renderAdmin();return}
+ if(b.id==="admCancel"){pinAsk=false;renderAdmin();return}
+ if(b.id==="admGo"&&$("admPin").value!==PIN){say("비밀번호가 달라요.");$("admPin").value="";$("admPin").focus();return}
  try{const x=await authP();
-  if(b.id==="admIn"){await x.A.signInWithPopup(x.auth,new x.A.GoogleAuthProvider())}
+  if(b.id==="admIn"||b.id==="admGo"){pinAsk=false;await x.A.signInWithPopup(x.auth,new x.A.GoogleAuthProvider())}
   else if(b.id==="admOut"){await x.A.signOut(x.auth)}
   else if(b.id==="admTog"){b.disabled=true;await x.f.setDoc(x.f.doc(x.db,"config","site"),{uploadOpen:!upOpen});upOpen=!upOpen;renderAdmin()}}
- catch(err){if(b.id==="admIn"){$("gAdmin").insertAdjacentHTML("beforeend",`<span class="part bad">로그인하지 못했어요 (${esc(err&&err.code||"오류")})</span>`)}else{say(fbErr(err));b.disabled=false}}};
+ catch(err){if(b.id==="admIn"||b.id==="admGo"){renderAdmin();$("gAdmin").insertAdjacentHTML("beforeend",`<span class="part bad">로그인하지 못했어요 (${esc(err&&err.code||"오류")})</span>`)}else{say(fbErr(err));b.disabled=false}}};
 async function delWork(id){const w=gDocs[id];if(!isAdm||!w)return;
  if(!confirm(`「${w.title}」(${w.name}) 작품을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`))return;
  try{const{f,db}=await fb();await f.deleteDoc(f.doc(db,"works",id));delete gDocs[id];
